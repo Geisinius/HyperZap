@@ -1,6 +1,6 @@
 # Preview credits
 
-The preview shows a local test session with public-domain US film posters from Wikimedia Commons. The artwork is separate from the software license. No film files or library are distributed.
+Captured locally in Jellyfin Web 12.4 with the default styling and public-domain US film posters from Wikimedia Commons. The player controls are shown over a solid-color test video. The artwork is separate from the software license. No film files or library are distributed.
 
 - [Safety Last! (1923)](https://commons.wikimedia.org/wiki/File:Safety_last_poster.jpg)
 - [The General (1926)](https://commons.wikimedia.org/wiki/File:The_General_%281926%29_-_Movie_Poster_2.png)

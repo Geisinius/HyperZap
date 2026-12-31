@@ -1,21 +1,36 @@
-# HyperZap
+# ![HyperZap](docs/banner.png)
 
 **English** · [Deutsch](README.de.md)
 
-Remember flipping through TV channels? This time you pick what’s on. Choose two to five movies or episodes. Each video pauses when you switch away, so you never miss a scene.
+Remember flipping through TV channels? This time you pick what’s on. Choose **two to five movies or episodes** to make your own channels. Each video pauses when you switch away, so you can come back without missing a scene.
 
-![HyperZap · Rotation](docs/preview.png)
+## Build your rotation
 
-1. Select **+** on a poster or open **HyperZap → Hinzufügen** (Add). Already watching? Use the video icon in the player.
-2. Start the rotation. Scroll, swipe or use ↑ and ↓ to switch. Set a timer to switch automatically.
-3. Turn HyperZap off to keep watching the current title. Your selection is saved.
+Open **HyperZap → Hinzufügen** (Add) on the home screen. Search for a movie or pick individual episodes from a series. You can also use **+** on posters as you browse, including on the [MediaSphere](https://github.com/Geisinius/MediaSphere) wall.
 
-In **Optionen** (Options), choose whether a manually paused video stays paused when you return.
+<p align="center"><img src="docs/preview.png" width="420" alt="Four movies set to switch automatically every minute"></p>
+
+In **Rotation**, move a title up with **↑**. Choose **Rotation starten** (Start rotation) or click the title you want to watch first. Switch channels with the mouse wheel, a vertical swipe or **↑ / ↓**.
+
+## From the player
+
+<p align="center"><img src="docs/player.png" width="560" alt="Bottom player controls showing the HyperZap menu, timer and power button beside subtitles"></p>
+
+Look for the **video library icon** next to subtitles. It adds the current video to your rotation and lets you pick more titles while it keeps playing. Under **Optionen** (Options), you can enable the two extra controls shown above:
+
+- **Timer:** Toggle automatic switching. Set the interval under **Rotation → Autoscroll**. The countdown stops while playback is paused, a video loads or you edit the list.
+- **Power:** Turn off the rotation and keep watching the current title. Your selection stays saved for next time.
+
+Want a video you paused manually to stay paused when you switch back? Turn off **Beim Wechsel automatisch abspielen** (Play automatically when switching) in **Optionen**.
 
 ## Installation
 
-Tested with Jellyfin Web 12.4 and [File Transformation 3.0.3.0](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation). Designed for desktop browsers with TV layout off.
+For Jellyfin Web in a browser. Tested with Server 12.4 and File Transformation 3.0.3.0. The plugin uses German labels. HyperZap is hidden in TV mode.
 
-Add the [plugin catalog](https://github.com/Geisinius/jellyfin-plugins). Install **HyperZap** from the catalog, restart the server and reload your browser. The interface uses German labels.
+1. Install [File Transformation](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation) and restart the server.
+2. Add the [plugin catalog](https://github.com/Geisinius/jellyfin-plugins) if needed, then install **HyperZap**.
+3. Restart the server and refresh the web app with **Ctrl+F5**.
 
-Independent project · [GPL-3.0-only](LICENSE) · [Build](BUILD.md) · [Image credits](docs/credits.md)
+Independent plugin. Not affiliated with the Jellyfin project.
+
+[GPL-3.0-only](LICENSE) · [Build](BUILD.md) · [Image credits](docs/credits.md)
