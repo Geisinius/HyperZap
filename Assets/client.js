@@ -26,7 +26,9 @@
   let seconds = 60, auto = false, elapsed = 0, tickTimer, lastTick, lastWheel = -Infinity;
   let rotating = false, prefs = {}, host, pendingHost, playback;
   const players = new Map();
-  const current = () => players.get(queue[index]);
+  // A cleared rotation can still have one player on screen.
+  let standalone;
+  const current = () => standalone || players.get(queue[index]);
   const docOf = p => p.native ? document : p.frame.contentDocument;
   function focusPlayer(p) {
     if (!p) return;
@@ -105,11 +107,15 @@
   function toggle(id, name, slot) {
     const i = slot ? queue.indexOf(slot) : queue.findIndex(q => q.id === id);
     if (i < 0 && queue.length >= max) return notice('Rotation voll · Entferne zuerst einen Titel.');
-    const before = queue[index];
+    let before = queue[index];
     if (i >= 0) {
       if (players.get(queue[i])===current() && current()) return notice('Zum Entfernen zuerst einen anderen Titel wählen.');
       release(queue[i]);
       queue.splice(i,1);
+    } else if (standalone?.item.id===id) {
+      before=standalone.item;
+      queue.push(before);
+      standalone=null;
     } else queue.push({id,name});
     index = Math.max(0, queue.indexOf(before));
     if (pendingHost && queue.length<max) attachHost();
@@ -119,6 +125,20 @@
     if (dialog) renderQueue();
     else notice(`${i < 0 ? 'Hinzugefügt' : 'Entfernt'} · JellyTok ${queue.length}/5`);
     updateButtons();
+  }
+  function clearQueue() {
+    disable();
+    standalone=current();
+    queue=[];
+    index=0;
+    if (pendingHost) {
+      attachHost();
+      standalone=host;
+      queue=[];
+    }
+    save();
+    updateButtons();
+    renderQueue();
   }
   function updateButtons() {
     for (const b of document.querySelectorAll('[data-jt-id]')) {
@@ -141,13 +161,13 @@
   function renderQueue() {
     const list = $('.jt-list',dialog);
     list.replaceChildren();
+    $('.jt-list-tools',dialog).hidden = !queue.length;
     $('.jt-count',dialog).textContent = `${queue.length} / 5`;
     $('.jt-start',dialog).disabled = !rotating && (queue.length < 2 || !!pendingHost);
     $('.jt-start',dialog).textContent = rotating ? 'Fertig' : 'Rotation starten';
     $('.jt-power',dialog).textContent = rotating ? 'Ein' : 'Aus';
     $('.jt-power',dialog).setAttribute('aria-pressed',String(rotating));
     $('.jt-power',dialog).disabled = $('.jt-start',dialog).disabled;
-    list.classList.toggle('paperList',!!queue.length);
     if (!queue.length) list.append(make('p','Wähle Videos aus – hier oder per + auf dem Poster.'));
     queue.forEach((q,i) => {
       const row = make('div','','jt-row listItem');
@@ -292,10 +312,11 @@
     const p = players.get(item);
     if (!p) return;
     players.delete(item);
+    if (standalone===p) standalone=null;
     pause(p);
     if (p.native) {
       host = null;
-      if (dialog && current()?.frame && location.hash.startsWith('#/video')) {
+      if (dialog?.dataset.hasFrames && location.hash.startsWith('#/video')) {
         // The frames share browser history. Let Jellyfin stop on viewhide:
         // pm.stop() would go back in the *visible* iframe instead.
         dialog.dataset.origin='#/home';
@@ -308,7 +329,11 @@
     // Let Jellyfin report Stopped and release its transcode before unloading.
     p.frame.inert = true;
     p.frame.classList.remove('jt-active');
-    try { Promise.resolve(p.pm?.stop()).catch(()=>{}); } catch {}
+    // A player's stop() can traverse the shared history of another slot.
+    // Leave only this frame's video view; Jellyfin reports Stopped on hide.
+    const loc=p.frame.contentWindow?.location;
+    if (loc?.hash.startsWith('#/video')) loc.replace('#/home');
+    else try { Promise.resolve(p.pm?.stop()).catch(()=>{}); } catch {}
     setTimeout(()=>p.frame.remove(),500);
   }
   function identify(p) {
@@ -326,6 +351,7 @@
     }
   }
   function prepare(item) {
+    dialog.dataset.hasFrames='1';
     const frame = make('iframe');
     const p = {frame,item,created:performance.now()};
     players.set(item,p);
@@ -406,8 +432,10 @@
     }
     rotating = true;
     index = i; elapsed = 0; lastTick = performance.now();
+    standalone=null;
     hidePanel();
     if (!current()) prepare(queue[i]);
+    if (previous && !queue.includes(previous.item)) release(previous.item);
     for (const item of queue) if (!players.has(item)) prepare(item);
     const p = current();
     dialog.classList.toggle('jt-native',!!p.native);
@@ -488,16 +516,19 @@
     }
     const left = Math.ceil(seconds-elapsed/1000);
     const countdown = left < 60 ? `${left} s` : `${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
-    const title = `${index+1}/${queue.length}`+(auto ? ` · ${countdown}` : '');
+    const title = rotating ? `${index+1}/${queue.length}`+(auto ? ` · ${countdown}` : '') : '';
     const counter = $('.jt-position',doc);
     if (counter && counter.textContent !== title) counter.textContent = title;
   }
   // Use the existing Jellyfin OSD in the document that owns this player.
   function controls(doc) {
-    const anchor = doc?.querySelector('#videoOsdPage .videoOsdBottom-maincontrols .btnSubtitles');
+    const bars = [...(doc?.querySelectorAll('#videoOsdPage .videoOsdBottom-maincontrols') || [])];
+    const bar = bars.find(el=>el.offsetWidth) || bars.at(-1);
+    if (!bar) return;
+    const anchor = $('.btnSubtitles',bar) || $('.btnAudio',bar) || $('.btnFullscreen',bar);
     if (!anchor) return;
-    const bar = anchor.parentElement;
-    if (!$('.jt-manage',bar)) {
+    if (!$('.jt-manage',bar) || !$('.jt-clock',bar) || !$('.jt-switch',bar)) {
+      bar.querySelectorAll('.jt-manage,.jt-clock,.jt-switch').forEach(el=>el.remove());
       function add(icon,title,cls,action) {
         const b = doc.createElement('button');
         b.className=`paper-icon-button-light autoSize ${cls}`;
@@ -545,7 +576,7 @@
     pendingHost=null;
   }
   function localVideo() {
-    const video=$('video:not([hidden])');
+    const video=$('video.htmlvideoplayer:not([hidden])') || $('video:not([hidden])');
     if (!video) return;
     playback ||= singleton(window,'_playNextAfterEnded',x=>x?.getCurrentPlayer && x?.play && x?.currentItem);
     const player=playback?.getCurrentPlayer();
@@ -570,7 +601,8 @@
     rotating=false;
     setAuto(false);
     dialog.classList.add('jt-solo');
-    for (const item of players.keys()) if (item!==queue[index]) release(item);
+    const keep=current();
+    for (const item of players.keys()) if (item!==keep?.item) release(item);
     save();
   }
   function tab(name) {
@@ -623,7 +655,7 @@
     posters?.disconnect();
     $('.jt-panel',dialog).close();
     for (const item of players.keys()) release(item);
-    host=pendingHost=null;
+    standalone=host=pendingHost=null;
     save();
     const old = dialog, owner = key;
     dialog = null;
@@ -654,8 +686,10 @@
         <button role="tab" class="emby-tab-button" data-tab="prefs">Optionen</button>
       </nav>
       <main class="actionSheetScroller scrollY">
-      <section data-page="queue"><small class="jt-count"></small>
-        <div class="jt-list paperList"></div>
+      <section data-page="queue"><div class="jt-list-tools">
+        <small class="jt-count"></small>
+        <button class="jt-clear emby-button button-flat"><span class="material-icons" aria-hidden="true">delete_sweep</span>Liste leeren</button>
+        </div><div class="jt-list"></div>
         <button class="jt-add emby-button button-flat"><span class="material-icons" aria-hidden="true">add</span>Video hinzufügen</button>
         <div class="jt-settings"><label><input type="checkbox" class="jt-auto"> Autoscroll</label>
         <div class="jt-duration" role="group" aria-label="Dauer pro Video">
@@ -663,8 +697,8 @@
           <label><input class="emby-input jt-seconds" type="number" inputmode="numeric" min="0" max="59" aria-label="Sekunden pro Video"> Sek.</label>
         </div></div>
         </section>
-        <section data-page="add" hidden><input class="jt-search emby-input" type="search" placeholder="Filme, Serien und Folgen suchen" aria-label="Bibliothek durchsuchen">
-        <div class="jt-results paperList"></div></section>
+        <section data-page="add" hidden><div class="jt-searchbox"><input class="jt-search emby-input" type="search" placeholder="Filme, Serien und Folgen suchen" aria-label="Bibliothek durchsuchen"></div>
+        <div class="jt-results"></div></section>
         <section data-page="prefs" hidden>
           <label><input type="checkbox" data-pref="autoplay"> Beim Wechsel automatisch abspielen</label>
           <p class="fieldDescription">Aus: Jeder Titel merkt sich während der Rotation, ob er pausiert war.</p>
@@ -678,6 +712,7 @@
     $('.jt-power',d).onclick=switchPower;
     for (const b of d.querySelectorAll('[data-tab]')) b.onclick=()=>tab(b.dataset.tab);
     $('.jt-add',d).onclick=()=>tab('add');
+    $('.jt-clear',d).onclick=clearQueue;
     for (const input of d.querySelectorAll('[data-pref]')) {
       input.checked=!!prefs[input.dataset.pref];
       input.onchange=()=>{
@@ -700,7 +735,16 @@
     };
     $('.jt-start',d).onclick = () => rotating ? hidePanel() : start(index);
     let timer;
-    $('.jt-search',d).oninput = () => {
+    const input=$('.jt-search',d);
+    const reset=button('cancel','Suche leeren',()=>{
+      input.value='';
+      input.oninput();
+      input.focus();
+    });
+    reset.hidden=true;
+    input.after(reset);
+    input.oninput = () => {
+      reset.hidden=!input.value;
       searchId++;
       $('.jt-results',d).replaceChildren();
       clearTimeout(timer);
@@ -721,10 +765,7 @@
     else d.showModal();
     lastTick = performance.now();
     tickTimer = setInterval(tick,200);
-    if (!native) {
-      if (queue.length>=2) start(index);
-      else edit();
-    }
+    if (!native) edit();
   }
   function bindInput(win,slot) {
     let touch;
@@ -792,7 +833,8 @@
       },{once:true});
     },true);
     win.addEventListener('click',e=>{
-      if (slot && active(slot) && isBack(e.target)) {
+      const target=slot || host;
+      if (target && active(target) && isBack(e.target)) {
         consume(e);
         exit();
       }
@@ -800,12 +842,14 @@
   }
   bindInput(window);
   function warmLibrary(e) {
-    if (key && !dialog && queue.length<2 && e.target.closest?.('[data-jt-menu]'))
+    if (key && !dialog && e.target.closest?.('[data-jt-menu]'))
       lookup('').catch(()=>{});
   }
   document.addEventListener('pointerover',warmLibrary);
   document.addEventListener('focusin',warmLibrary);
+  let playerCheck;
   function sync() {
+    clearTimeout(playerCheck);
     const a = window.ApiClient, user = a?.getCurrentUserId?.();
     const next = user && compatible(a) ? `jellytok:${a.serverId()}:${user}` : null;
     if (key !== next) {
@@ -832,6 +876,9 @@
     if (!dialog && location.hash===route) open();
     if (dialog) return;
     if (location.hash.startsWith('#/video')) {
+      // Playback metadata can arrive after the last DOM mutation. Jellyfin
+      // can also rebuild its controls without changing the route.
+      playerCheck=setTimeout(schedule,800);
       if (localVideo()) controls(document);
       else document.querySelectorAll('.jt-manage,.jt-clock,.jt-switch').forEach(el=>el.remove());
       return;
@@ -876,6 +923,9 @@
     if (records.some(r=>r.target !== dialog && !dialog?.contains(r.target) && r.addedNodes.length)) schedule();
   }).observe(document.documentElement,{subtree:true,childList:true});
   window.addEventListener('hashchange',schedule);
+  for (const event of ['loadedmetadata','playing']) document.addEventListener(event,e=>{
+    if (e.target.tagName==='VIDEO') schedule();
+  },true);
   // Jellyfin also dispatches pagehide for individual views inside the SPA.
   window.addEventListener('pagehide',e=>{if (e.isTrusted) close();});
   new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['class']});

@@ -47,13 +47,22 @@ body:has(#jt[open]) {overflow:hidden}
 #jt .jt-panel .jt-power[aria-pressed=true] {background:#80edd4!important; color:#09261e!important; border-color:transparent}
 #jt .jt-panel .jt-power:enabled:hover {box-shadow:0 0 0 2px currentColor}
 #jt [aria-current=true], .videoOsdBottom :is(.jt-switch,.jt-clock,.jt-manage)[aria-pressed=true] {color:var(--jf-palette-primary-main,var(--mui-palette-primary-main,#00a4dc))}
-#jt .jt-count {display:block; text-align:right; margin-bottom:.4em}
-#jt .jt-count:has(+ .jt-list p) {display:none}
+#jt .jt-list-tools {display:flex; align-items:center; justify-content:space-between; margin-bottom:.25em}
+#jt .jt-clear {display:inline-flex; align-items:center; gap:.4em; padding:.55em .75em; margin:0; border-radius:.7em}
+#jt .jt-clear .material-icons {font-size:1.3em}
+#jt .jt-panel [hidden] {display:none!important}
+#jt .jt-panel :is(.jt-list,.jt-results,.jt-row) {background:transparent}
+#jt .jt-panel .jt-row:hover, #jt .jt-clear:hover {background:color-mix(in srgb,currentColor 8%,transparent)}
 #jt .jt-row {min-height:3.4em; padding:.25em; box-sizing:border-box}
 #jt .jt-row img {width:2.5em; height:3.2em; object-fit:cover; border-radius:.2em}
 #jt .jt-name {flex:1; min-width:0; text-align:left; background:none; border:none; font:inherit; color:inherit; padding:.45em 0; overflow-wrap:anywhere; white-space:normal; margin:0; justify-content:start}
 #jt .jt-name:hover {text-decoration:underline}
 #jt .jt-start, #jt .jt-search {width:100%; margin:.65em 0 0; box-sizing:border-box; flex-shrink:0}
+#jt .jt-searchbox {position:relative; margin-top:.4em}
+#jt .jt-searchbox .jt-search {margin:0; padding-right:3em; min-height:2.9em}
+#jt .jt-search::-webkit-search-cancel-button {appearance:none}
+#jt .jt-searchbox button {position:absolute; right:.2em; top:50%; transform:translateY(-50%); color:inherit; font-size:1em; margin:0}
+#jt .jt-searchbox .material-icons {font-size:1.4em}
 #jt .jt-results {max-height:47dvh; overflow:auto; margin-top:.65em; overscroll-behavior:contain}
 #jt .jt-settings {justify-content:space-between; flex-wrap:wrap; margin:.5em 0}
 #jt .jt-duration label {white-space:nowrap}
