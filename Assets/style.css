@@ -1,0 +1,52 @@
+[data-jt-menu] .material-icons {margin-right:.32em}
+.jt-mobile[data-jt-menu] {display:none}
+@media(max-width:960px) {
+  .jt-mobile[data-jt-menu] {display:inline-flex; align-items:center; justify-content:center; width:38px; height:40px; color:inherit; text-decoration:none; flex:none}
+}
+.cardScalable > button[data-jt-id] {position:absolute; top:7px; left:7px; z-index:6; background:#0009; color:white; padding:5px; border-radius:50%}
+.jt-toast {position:fixed; z-index:999999; bottom:10%; left:50%; transform:translateX(-50%); background:Canvas; color:CanvasText; border-radius:18px; padding:12px 20px; text-align:center}
+body:has(#jt[open]) {overflow:hidden}
+#jt[open] {position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none;
+  border:0; padding:0; overflow:auto; color:inherit; font:inherit; overscroll-behavior:none; border-radius:0}
+#jt[open]:not(.jt-edit) {overflow:hidden; background:black; color:white; box-shadow:none; border:none; outline:none; padding:0}
+#jt * {box-sizing:border-box}
+#jt header {display:flex; align-items:center; gap:15px; padding:14px 3vw}
+#jt h1 {margin:0; font-size:1.55em}
+#jt button {cursor:pointer}
+#jt button:disabled {opacity:.55; cursor:default}
+#jt :focus-visible {outline:2px solid currentColor}
+#jt .jt-stage, #jt iframe {position:absolute; inset:0; width:100%; height:100%; border:0}
+#jt iframe {opacity:0; pointer-events:none; background:black}
+#jt iframe.jt-active {opacity:1; pointer-events:auto}
+#jt aside {position:absolute; z-index:2; right:2vw; top:43%; transform:translateY(-50%); display:flex; flex-direction:column; align-items:center; gap:.3em; transition:opacity .2s}
+#jt aside button, #jt .jt-position {color:white; background:#0009; border-radius:2em; text-shadow:0 1px 3px black}
+#jt .jt-position {padding:.25em .6em; font-size:.85em}
+#jt [aria-pressed=true], button[data-jt-id][aria-pressed=true] {outline:2px solid currentColor}
+#jt .jt-msg {position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:1}
+#jt.jt-loading .jt-stage {visibility:hidden}
+#jt .jt-msg:empty, #jt:not(.jt-edit) :is(header,main), #jt.jt-edit :is(aside,.jt-stage,.jt-msg) {display:none}
+#jt.jt-hide aside:not(:focus-within) {opacity:0; pointer-events:none}
+#jt .jt-settings {display:flex; gap:16px; align-items:center; justify-content:space-between; margin-top:1.3em; flex-wrap:wrap}
+#jt .jt-seconds {width:5.5em; display:inline-block; padding:.4em}
+#jt main {margin:0 auto; padding:0 5vw 36px; max-width:1250px; display:grid; grid-template-columns:1fr 1.15fr; gap:6vw}
+#jt section {min-width:0}
+#jt h2 {margin:12px 0 16px; font-size:23px}
+#jt small {float:right; font-size:16px; line-height:34px}
+#jt .jt-row {display:flex; gap:8px; align-items:center; min-height:64px; border-bottom:1px solid color-mix(in srgb,currentColor 15%,transparent); padding:7px 3px}
+#jt .jt-row img {width:50px; height:60px; object-fit:cover; border-radius:6px}
+#jt .jt-number {min-width:24px; font-variant-numeric:tabular-nums}
+#jt .jt-name {flex:1; text-align:left; background:none; border:none; font:inherit; color:inherit; padding:10px 0; overflow-wrap:anywhere}
+#jt .jt-name:hover {text-decoration:underline}
+#jt .jt-start, #jt .jt-search {width:100%; margin:0}
+#jt button.jt-start {margin-top:20px}
+#jt .jt-search {margin-bottom:12px}
+#jt .jt-results {max-height:calc(100dvh - 260px); overflow:auto; padding:4px}
+@media(max-width:760px) {
+  #jt main {display:block}
+  #jt .jt-results {max-height:none}
+  #jt h2 {margin:18px 0 8px}
+  #jt .jt-row {min-height:53px; padding:4px 2px}
+}
+@media(max-height:600px) {
+  #jt aside {flex-direction:row; top:18%; right:4%}
+}
