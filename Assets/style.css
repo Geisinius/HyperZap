@@ -3,7 +3,9 @@
 @media(max-width:960px) {
   .jt-mobile[data-jt-menu] {display:inline-flex; align-items:center; justify-content:center; width:38px; height:40px; color:inherit; text-decoration:none; flex:none}
 }
-.cardScalable > button[data-jt-id] {position:absolute; top:7px; left:7px; z-index:6; background:#0009; color:white; padding:5px; border-radius:50%}
+.listItemImage:has(> [data-jt-card]) {position:relative}
+:is(.cardScalable,.listItemImage) > button[data-jt-card] {position:absolute; top:7px; right:7px; z-index:6; background:#0009; color:white; padding:5px; border-radius:50%}
+.cardScalable:has(> [data-jt-card]) .cardIndicators {right:calc(2.5rem + 7px)}
 .jt-toast {position:fixed; z-index:999999; bottom:10%; left:50%; transform:translateX(-50%); background:Canvas; color:CanvasText; border-radius:18px; padding:12px 20px; text-align:center}
 body:has(#jt[open]) {overflow:hidden}
 #jt[open] {position:fixed; z-index:99999; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none;
@@ -29,15 +31,15 @@ body:has(#jt[open]) {overflow:hidden}
   @keyframes jt-open {from {opacity:0; transform:translateY(.6em) scale(.97)}}
 }
 #jt .jt-panel header, #jt .jt-panel nav, #jt .jt-settings, #jt .jt-duration, #jt .jt-row {display:flex; align-items:center; gap:.55em}
-#jt .jt-panel header h2 {margin:0 auto 0 0; font-size:1.35em}
+#jt .jt-panel header h2 {display:flex; align-items:center; gap:.3em;margin:0 auto 0 0; font-size:1.35em}
 #jt .jt-panel nav {margin:.8em 0; padding:.25em; gap:.2em; border-radius:.9em; background:color-mix(in srgb,currentColor 7%,transparent)}
 #jt .jt-panel nav button {flex:1; padding:.65em .2em; font-size:1em; margin:0; border:0; border-radius:.7em}
 #jt .jt-panel nav button:hover, #jt .jt-panel .jt-add:hover {background:color-mix(in srgb,currentColor 10%,transparent)}
 #jt .jt-panel nav [aria-selected=true] {background:color-mix(in srgb,currentColor 19%,transparent); font-weight:700}
 #jt .jt-panel button:disabled:not(.jt-power) {opacity:.55}
-#jt .jt-panel .jt-power:disabled {opacity:1!important; border-style:dashed}
+#jt .jt-panel .jt-power:disabled {opacity:.6!important; border-style:dashed}
 #jt .jt-list p {text-align:center; margin:.7em 0 1em; line-height:1.45}
-#jt .jt-panel :is(.jt-start,.jt-add) {display:flex; align-items:center; justify-content:center; gap:.35em; border-radius:.8em; padding:.8em; width:100%; box-sizing:border-box}
+#jt .jt-panel .jt-add {display:flex; align-items:center; justify-content:center; gap:.35em; border-radius:.8em; padding:.8em; width:100%; box-sizing:border-box}
 #jt .jt-panel .jt-add {margin:.6em 0 1em; border:1px solid color-mix(in srgb,currentColor 30%,transparent)}
 #jt .jt-panel .paper-icon-button-light {display:inline-flex; align-items:center; justify-content:center; padding:.45em; border-radius:50%}
 #jt .jt-panel .paper-icon-button-light:hover {background:color-mix(in srgb,currentColor 16%,transparent)}
@@ -45,8 +47,9 @@ body:has(#jt[open]) {overflow:hidden}
 #jt .jt-panel button {cursor:pointer}
 #jt .jt-panel button:disabled {cursor:default}
 #jt .jt-panel .jt-power {display:inline-flex; align-items:center; justify-content:center; gap:.4em; min-width:5.7em; margin:0; padding:.55em .9em; border-radius:2em; font-weight:700; opacity:1; color:#fff!important; background:#343945!important; border:1px solid #aeb6c4; text-shadow:none}
-#jt .jt-panel .jt-power::before {content:'power_settings_new'; font:1.25em 'Material Icons'; font-feature-settings:'liga'}
-#jt .jt-panel .jt-power[aria-pressed=true] {background:#80edd4!important; color:#09261e!important; border-color:transparent}
+#jt .jt-panel .jt-power::before {content:'play_arrow'; font:1.25em 'Material Icons'; font-feature-settings:'liga'}
+#jt .jt-panel .jt-power[aria-pressed=true]::before {content:'power_settings_new'}
+#jt .jt-panel .jt-power[aria-pressed=false]:enabled {background:#80edd4!important; color:#09261e!important; border-color:transparent}
 #jt .jt-panel .jt-power:enabled:hover {box-shadow:0 0 0 2px currentColor}
 #jt [aria-current=true], .videoOsdBottom :is(.jt-switch,.jt-clock,.jt-manage)[aria-pressed=true] {color:var(--jf-palette-primary-main,var(--mui-palette-primary-main,#00a4dc))}
 #jt .jt-list-tools {display:flex; align-items:center; justify-content:space-between; margin-bottom:.25em}
@@ -59,7 +62,7 @@ body:has(#jt[open]) {overflow:hidden}
 #jt .jt-row img {width:2.5em; height:3.2em; object-fit:cover; border-radius:.2em}
 #jt .jt-name {flex:1; min-width:0; text-align:left; background:none; border:none; font:inherit; color:inherit; padding:.45em 0; overflow-wrap:anywhere; white-space:normal; margin:0; justify-content:start}
 #jt .jt-name:hover {text-decoration:underline}
-#jt .jt-start, #jt .jt-search {width:100%; margin:.65em 0 0; box-sizing:border-box; flex-shrink:0}
+#jt .jt-search {width:100%; margin:.65em 0 0; box-sizing:border-box; flex-shrink:0}
 #jt .jt-searchbox {position:relative; margin-top:.4em}
 #jt .jt-searchbox .jt-search {margin:0; padding-right:3em; min-height:2.9em}
 #jt .jt-search::-webkit-search-cancel-button {appearance:none}
@@ -93,3 +96,6 @@ body:has(#jt[open]) {overflow:hidden}
   .jt-clock .jt-position {position:absolute; bottom:100%; right:0; background:#000b; padding:.2em .45em; border-radius:.4em; font-size:16px}
   .jt-clock {position:relative; overflow:visible}
 }
+
+#jt .jt-results h3 {font-size:1em; margin:.85em .25em .25em}
+#jt .jt-panel header h2 span {font-size:1.12em}

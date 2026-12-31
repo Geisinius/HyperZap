@@ -7,6 +7,7 @@
   }
   const route = '#/home?jellytok=1';
   const max = 5;
+  const tr=(de,en)=>/^de(?:-|$)/i.test(document.documentElement.lang || navigator.language) ? de : en;
   const $ = (s, root = document) => root.querySelector(s);
   const make = (tag, text, cls) => {
     const el = document.createElement(tag);
@@ -61,7 +62,7 @@
   }
   function store(name,value) {
     try { localStorage.setItem(name,value); }
-    catch { notice('Browserspeicher nicht verfügbar – Änderungen gelten nur bis zum Neuladen.'); }
+    catch { notice(tr('Browserspeicher nicht verfügbar – Änderungen gelten nur bis zum Neuladen.','Browser storage unavailable. Changes last until the page reloads.')); }
   }
   const save = () => {
     if (key) store(key,JSON.stringify({queue,index,seconds}));
@@ -115,10 +116,10 @@
   }
   function toggle(id, name, slot) {
     const i = slot ? queue.indexOf(slot) : queue.findIndex(q => q.id === id);
-    if (i < 0 && queue.length >= max) return notice('Rotation voll · Entferne zuerst einen Titel.');
+    if (i < 0 && queue.length >= max) return notice(tr('Rotation voll · Entferne zuerst einen Titel.','Rotation full. Remove a title first.'));
     const before = queue[index];
     if (i >= 0) {
-      if (players.get(queue[i])===current() && current()) return notice('Zum Entfernen zuerst einen anderen Titel wählen.');
+      if (players.get(queue[i])===current() && current()) return notice(tr('Zum Entfernen zuerst einen anderen Titel wählen.','Switch to another title before removing this one.'));
       release(queue[i]);
       queue.splice(i,1);
     } else queue.push({id,name});
@@ -128,7 +129,7 @@
     else if (rotating && i<0 && !players.has(queue.at(-1))) prepare(queue.at(-1));
     save();
     if (dialog) renderQueue();
-    else notice(`${i < 0 ? 'Hinzugefügt' : 'Entfernt'} · HyperZap ${queue.length}/5`);
+    else notice(`${i < 0 ? tr('Hinzugefügt','Added') : tr('Entfernt','Removed')} · HyperZap ${queue.length}/5`);
     updateButtons();
   }
   function clearQueue() {
@@ -146,13 +147,13 @@
       const on = queue.some(q => q.id === b.dataset.jtId);
       const icon = on ? 'check' : 'add';
       if (b.textContent !== icon) b.firstElementChild.textContent = icon;
-      b.title = on ? 'Aus HyperZap entfernen' : 'Zur HyperZap-Rotation hinzufügen';
+      b.title = on ? tr('Aus HyperZap entfernen','Remove from HyperZap') : tr('Zur HyperZap-Rotation hinzufügen','Add to HyperZap');
       b.setAttribute('aria-label',b.title);
       b.setAttribute('aria-pressed',String(on));
     }
   }
   function addButton(id,name) {
-    const b = button('add','Zur HyperZap-Rotation hinzufügen',() => toggle(id,name));
+    const b = button('add',tr('Zur HyperZap-Rotation hinzufügen','Add to HyperZap'),() => toggle(id,name));
     b.dataset.jtId = id;
     return b;
   }
@@ -200,7 +201,7 @@
     const missing=meta && !queue.some(q=>q.id===meta.Id);
     row.hidden=!missing;
     if (!missing) return;
-    row.textContent=`Aktuelles Video: ${label(meta)} · ${queue.length>=max?'Platz freigeben':'+ Hinzufügen'}`;
+    row.textContent=`${tr('Aktuelles Video','Current video')}: ${label(meta)} · ${queue.length>=max?tr('Platz freigeben','Free a slot'):tr('+ Hinzufügen','+ Add')}`;
     row.onclick=()=>{
       if (queue.length>=max) return tab('queue');
       if (!current() && !pendingHost) pendingHost=localVideo();
@@ -215,19 +216,18 @@
     const pending=$('.jt-pending',dialog);
     pending.hidden=!pendingHost;
     pending.textContent=pendingHost
-      ? `Aktuelles Video: ${label(pendingHost.meta)}. Alle fünf Plätze sind belegt. Entferne einen Titel, um dieses Video aufzunehmen.`
+      ? `${tr('Aktuelles Video','Current video')}: ${label(pendingHost.meta)}. ${tr('Alle fünf Plätze sind belegt. Entferne einen Titel, um dieses Video aufzunehmen.','All five slots are full. Remove a title to add this video.')}`
       : '';
     $('.jt-list-tools',dialog).hidden = !queue.length;
     const clear=$('.jt-clear',dialog);
-    clear.lastChild.textContent=current() || pendingHost ? 'Andere entfernen' : 'Liste leeren';
+    clear.lastChild.textContent=current() || pendingHost ? tr('Andere entfernen','Remove others') : tr('Liste leeren','Clear list');
     clear.disabled=!!current() && queue.length===1;
     $('.jt-count',dialog).textContent = `${queue.length} / 5`;
-    $('.jt-start',dialog).disabled = !rotating && (enabledCount() < 2 || !!pendingHost);
-    $('.jt-start',dialog).textContent = rotating ? 'Fertig' : 'Rotation starten';
-    $('.jt-power',dialog).textContent = rotating ? 'Ein' : 'Aus';
-    $('.jt-power',dialog).setAttribute('aria-pressed',String(rotating));
-    $('.jt-power',dialog).disabled = $('.jt-start',dialog).disabled;
-    if (!queue.length) list.append(make('p','Wähle Videos aus – hier oder per + auf dem Poster.'));
+    const power=$('.jt-power',dialog);
+    power.textContent=rotating ? tr('Aus','Off') : 'Start';
+    power.setAttribute('aria-pressed',String(rotating));
+    power.disabled=!rotating && (enabledCount()<2 || !!pendingHost);
+    if (!queue.length) list.append(make('p',tr('Füge Videos hinzu, um eine Rotation zu starten.','Add videos to start a rotation.')));
     queue.forEach((q,i) => {
       const row = make('div','','jt-row listItem');
       const name = make('button',q.name,'jt-name listItemBody emby-button button-flat');
@@ -237,20 +237,20 @@
       row.classList.toggle('jt-suspended',!!q.suspended);
       if (selected) {
         row.setAttribute('aria-current','true');
-        name.append(make('small','Aktuelles Video','jt-state'));
+        name.append(make('small',tr('Aktuelles Video','Current video'),'jt-state'));
       }
       const video = slot?.video;
       const percent=video?.duration && Number.isFinite(video.duration)
         ? Math.round(100*video.currentTime/video.duration) : progress.get(q);
       name.append(make('small',percent==null?'':` · ${percent} %`,'jt-progress'));
-      if (q.suspended) name.append(make('small','Ausgesetzt','jt-state'));
+      if (q.suspended) name.append(make('small',tr('Ausgesetzt','Suspended'),'jt-state'));
       name.onclick = () => start(i);
       const img = make('img');
       img.alt = ''; img.loading = 'lazy';
       img.onerror=()=>img.remove();
       img.src = api.getScaledImageUrl(q.id,{type:'Primary',maxWidth:96});
       row.append(img,name);
-      const up=button('arrow_upward','Nach oben',() => {
+      const up=button('arrow_upward',tr('Nach oben','Move up'),() => {
         const from=queue.indexOf(q);
         if (from<=0) return;
         const keep = queue[index];
@@ -259,13 +259,13 @@
         save(); renderQueue();
       });
       up.disabled=i===0;
-      const skip=button(q.suspended?'play_arrow':'pause',q.suspended?'Wieder aufnehmen':'Aussetzen',()=>suspend(q));
+      const skip=button(q.suspended?'play_arrow':'pause',q.suspended?tr('Wieder aufnehmen','Resume'):tr('Aussetzen','Suspend'),()=>suspend(q));
       skip.disabled=selected || (!q.suspended && enabledCount()<=1);
       skip.setAttribute('aria-pressed',String(!!q.suspended));
-      const remove=button('close','Entfernen',() => toggle(q.id,q.name,q));
+      const remove=button('close',tr('Entfernen','Remove'),() => toggle(q.id,q.name,q));
       remove.disabled=selected;
       if (selected) {
-        skip.title=remove.title='Aktuelles Video – zuerst den Titel wechseln';
+        skip.title=remove.title=tr('Aktuelles Video – zuerst den Titel wechseln','Current video – switch to another title first');
       }
       row.append(up,skip,remove);
       list.append(row);
@@ -273,17 +273,39 @@
   }
   const searches = new Map();
   let posters;
+  async function suggestions() {
+    const user=api.getCurrentUserId();
+    const get=(path,args)=>api.getJSON(api.getUrl(path,{UserId:user,Limit:12,ImageTypeLimit:1,
+      EnableImageTypes:'Primary',EnableTotalRecordCount:false,...args}));
+    const groups=await Promise.allSettled([
+      get('UserItems/Resume',{MediaTypes:'Video'}),
+      get('Shows/NextUp',{}),
+      get(`Users/${user}/Items/Latest`,{IncludeItemTypes:'Movie,Episode,Video',GroupItems:false})
+    ]);
+    if(groups.every(g=>g.status==='rejected')) throw Error('Suggestions');
+    const seen=new Set(),Items=[];
+    for(const [section,g] of groups.entries()) {
+      if(g.status!=='fulfilled') continue;
+      let count=0;
+      for(const item of g.value.Items || g.value) {
+        if(!item.Id || seen.has(item.Id) || !['Movie','Video','Episode','Series'].includes(item.Type)) continue;
+        seen.add(item.Id); Items.push({...item,section});
+        if(++count===4) break;
+      }
+    }
+    return {Items};
+  }
   function lookup(term,series) {
     const id = series ? `series:${series}` : `term:${term}`;
     const cached = searches.get(id);
     if (cached && performance.now()<cached.until) return cached.request;
-    const params = {UserId:api.getCurrentUserId(),Recursive:true,Limit:term||series?50:20,
+    const params = {UserId:api.getCurrentUserId(),Recursive:true,Limit:50,
       EnableTotalRecordCount:false,EnableUserData:false,ImageTypeLimit:1,EnableImageTypes:'Primary',
       IncludeItemTypes:series ? 'Episode' : 'Movie,Episode,Video,Series',
       SortBy:series ? 'SortName' : 'DateCreated',SortOrder:series ? 'Ascending' : 'Descending'};
     if (series) params.ParentId = series;
     else if (term) params.SearchTerm = term;
-    const request = api.getJSON(api.getUrl('Items',params));
+    const request = term || series ? api.getJSON(api.getUrl('Items',params)) : suggestions();
     searches.delete(id);
     searches.set(id,{request,until:performance.now()+30000});
     if (searches.size>12) searches.delete(searches.keys().next().value);
@@ -294,7 +316,7 @@
     const seq = ++searchId;
     const results = $('.jt-results',dialog);
     const term = $('.jt-search',dialog).value.trim();
-    results.textContent = 'Wird geladen …';
+    results.textContent = tr('Wird geladen …','Loading …');
     try {
       const {Items} = await lookup(term,series);
       if (seq !== searchId) return;
@@ -308,12 +330,18 @@
         }
       },{root:results,rootMargin:'100px'});
       if (series) {
-        const back = make('button','‹  Zurück zur Suche','jt-name');
+        const back = make('button',tr('‹  Zurück zur Suche','‹  Back to search'),'jt-name');
         back.onclick = () => search();
         results.append(back);
       }
-      if (!Items.length) results.append(make('p','Keine Treffer'));
+      if (!Items.length) results.append(make('p',tr('Keine Treffer','No results')));
+      const headings=[tr('Weiterschauen','Continue Watching'),tr('Als Nächstes','Next Up'),tr('Zuletzt hinzugefügt','Recently Added')];
+      let section;
       for (const item of Items) {
+        if(item.section!==section){
+          section=item.section;
+          results.append(make('h3',headings[section],'sectionTitle'));
+        }
         const row = make('div','','jt-row listItem');
         const name = label(item);
         const text = make('button',name,'jt-name listItemBody emby-button button-flat');
@@ -327,7 +355,7 @@
         row.append(text);
         if (item.Type === 'Series') {
           text.onclick = () => search(item.Id);
-          row.append(button('chevron_right','Folgen anzeigen',text.onclick));
+          row.append(button('chevron_right',tr('Folgen anzeigen','Show episodes'),text.onclick));
         } else {
           text.onclick = () => toggle(item.Id,name);
           row.append(addButton(item.Id,name));
@@ -335,7 +363,7 @@
         results.append(row);
       }
       updateButtons();
-    } catch { if (seq === searchId) results.textContent = 'Bibliothek konnte nicht geladen werden.'; }
+    } catch { if (seq === searchId) results.textContent = tr('Bibliothek konnte nicht geladen werden.','Could not load the library.'); }
   }
 
   // Resolve Jellyfin Web 12.4 singletons without hard-coding webpack module IDs.
@@ -349,6 +377,7 @@
     }
   }
   async function refreshHome(owner) {
+    searches.delete('term:');
     if (owner!==key || !api || owner!==`jellytok:${api.serverId()}:${api.getCurrentUserId()}`) return;
     // The parent page never sees the embedded players' playbackstop events.
     const client = singleton(window,'jellyfin-query-cache',x=>x?.invalidateQueries);
@@ -369,7 +398,7 @@
         await document.documentElement.requestFullscreen();
         if (dialog) dialog.dataset.fullscreen='1';
       }
-    } catch { notice('Vollbild hier nicht verfügbar'); }
+    } catch { notice(tr('Vollbild hier nicht verfügbar','Fullscreen unavailable')); }
   }
   function pause(p) {
     if (!p?.video) return;
@@ -601,7 +630,7 @@
     dialog.classList.toggle('jt-hide',!loading && (menu ||
       (osd?.classList.contains('videoOsdBottom-hidden') && !(now < p.showUntil))));
     const msg = $('.jt-msg',dialog);
-    const text = failed ? (rotating?'Erneut starten':'Player schließen') : needPlay ? 'Wiedergabe starten' : loading ? 'Player wird geladen …' : '';
+    const text = failed ? (rotating?tr('Erneut starten','Retry'):tr('Player schließen','Close player')) : needPlay ? tr('Wiedergabe starten','Play') : loading ? tr('Player wird geladen …','Loading player …') : '';
     if (msg.textContent !== text) msg.textContent = text;
     msg.disabled = !(failed || needPlay);
     const nextPrompt = doc?.querySelector('.upNextContainer:not(.hide)')?.offsetWidth;
@@ -611,11 +640,20 @@
     }
     const left = Math.ceil(seconds-elapsed/1000);
     const countdown = left < 60 ? `${left} s` : `${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
-    const title = rotating ? `${index+1}/${queue.length}`+(auto ? ` · ${countdown}` : '') : '';
+    const preview=now<(p.intervalUntil||0);
+    const title = rotating ? `${index+1}/${queue.length}`+(auto || preview ? ` · ${countdown}` : '') : '';
     const counter = $('.jt-position',doc);
     if (counter && counter.textContent !== title) counter.textContent = title;
   }
   // Use the existing Jellyfin OSD in the document that owns this player.
+  function canStart(doc) {
+    if (pendingHost) return false;
+    if (current() || doc!==document) return enabledCount()>=2;
+    const id=localVideo()?.meta.Id;
+    if(!id) return false;
+    const item=queue.find(q=>q.id===id);
+    return (!!item || queue.length<max) && enabledCount()+(item && !item.suspended ? 0 : 1)>=2;
+  }
   function controls(doc) {
     const bars = [...(doc?.querySelectorAll('#videoOsdPage .videoOsdBottom-maincontrols') || [])];
     const bar = bars.find(el=>el.offsetWidth) || bars.at(-1);
@@ -636,6 +674,8 @@
         b.onclick=e=>{
           e.preventDefault(); e.stopPropagation();
           if (doc!==document && (!current() || docOf(current())!==doc)) return;
+          if (cls==='jt-clock' && !rotating) return;
+          if (cls==='jt-switch' && !rotating && !canStart(doc)) return;
           if (!dialog && !openNative()) return;
           action();
         };
@@ -643,16 +683,16 @@
         return b;
       }
       add('video_library','HyperZap','jt-manage',edit);
-      const clock=add('timer','Autoscroll umschalten','jt-clock',()=>{
-        if (!rotating) return edit();
+      const clock=add('timer',tr('Autoscroll umschalten · Scrollen ändert die Dauer','Toggle auto-switching · Scroll to adjust the interval'),'jt-clock',()=>{
+        if (!rotating) return;
         setAuto(!auto); focusPlayer(current());
       });
       clock.append(make('small','','jt-position'));
-      add('power_settings_new','HyperZap ein- oder ausschalten','jt-switch',switchPower);
+      add('power_settings_new',tr('HyperZap ein- oder ausschalten','Toggle HyperZap'),'jt-switch',switchPower);
     }
     const clock=$('.jt-clock',bar), power=$('.jt-switch',bar);
-    clock.classList.toggle('hide',!prefs.clock || !rotating);
-    power.classList.toggle('hide',!prefs.power || (!rotating && enabledCount()<2));
+    clock.classList.toggle('hide',!rotating);
+    power.classList.toggle('hide',!rotating && !canStart(doc));
     for (const b of [power,$('.jt-manage',bar),clock]) {
       const on=String(b===clock ? auto && rotating : rotating);
       if (b.getAttribute('aria-pressed')!==on) b.setAttribute('aria-pressed',on);
@@ -695,7 +735,6 @@
       disable();
       hidePanel();
     } else if (enabledCount()>=2 && !pendingHost) start(firstIndex());
-    else edit();
   }
   function disable() {
     rotating=false;
@@ -782,40 +821,38 @@
     d.dataset.origin=location.hash;
     d.setAttribute('aria-label','HyperZap');
     d.innerHTML = `<div class="jt-stage"></div>
-      <dialog class="jt-panel dialog actionSheet actionSheetContent opened" aria-label="HyperZap bearbeiten">
-      <header><h2>HyperZap</h2><button class="jt-power emby-button raised" aria-label="HyperZap ein- oder ausschalten">Aus</button></header>
+      <dialog class="jt-panel dialog actionSheet actionSheetContent opened" aria-label="${tr('HyperZap bearbeiten','Edit HyperZap')}">
+      <header><h2><span class="material-icons" aria-hidden="true">video_library</span> HyperZap</h2><button class="jt-power emby-button raised">Start</button></header>
       <nav role="tablist">
         <button role="tab" class="emby-tab-button" data-tab="queue">Rotation</button>
-        <button role="tab" class="emby-tab-button" data-tab="add">Hinzufügen</button>
-        <button role="tab" class="emby-tab-button" data-tab="prefs">Optionen</button>
+        <button role="tab" class="emby-tab-button" data-tab="add">${tr('Hinzufügen','Add')}</button>
+        <button role="tab" class="emby-tab-button" data-tab="prefs">${tr('Optionen','Options')}</button>
       </nav>
       <main class="actionSheetScroller scrollY">
       <section data-page="queue"><p class="jt-pending" role="status" hidden></p><div class="jt-list-tools">
         <small class="jt-count"></small>
-        <button class="jt-clear emby-button button-flat"><span class="material-icons" aria-hidden="true">delete_sweep</span>Liste leeren</button>
+        <button class="jt-clear emby-button button-flat"><span class="material-icons" aria-hidden="true">delete_sweep</span>${tr('Liste leeren','Clear list')}</button>
         </div><div class="jt-list"></div>
-        <button class="jt-add emby-button button-flat"><span class="material-icons" aria-hidden="true">add</span>Video hinzufügen</button>
-        <div class="jt-settings"><label><input type="checkbox" class="jt-auto"> Autoscroll</label>
-        <div class="jt-duration" role="group" aria-label="Dauer pro Video">
-          <label><input class="emby-input jt-minutes" type="number" inputmode="numeric" min="0" max="60" aria-label="Minuten pro Video"> Min.</label>
-          <label><input class="emby-input jt-seconds" type="number" inputmode="numeric" min="0" max="59" aria-label="Sekunden pro Video"> Sek.</label>
+        <button class="jt-add emby-button button-flat"><span class="material-icons" aria-hidden="true">add</span>${tr('Video hinzufügen','Add video')}</button>
+        <div class="jt-settings"><label><input type="checkbox" class="jt-auto"> ${tr('Autoscroll','Auto-switch')}</label>
+        <div class="jt-duration" role="group" aria-label="${tr('Dauer pro Video','Time per video')}">
+          <label><input class="emby-input jt-minutes" type="number" inputmode="numeric" min="0" max="60" aria-label="${tr('Minuten pro Video','Minutes per video')}"> ${tr('Min.','min')}</label>
+          <label><input class="emby-input jt-seconds" type="number" inputmode="numeric" min="0" max="59" aria-label="${tr('Sekunden pro Video','Seconds per video')}"> ${tr('Sek.','sec')}</label>
         </div></div>
         </section>
         <section data-page="add" hidden><button class="jt-current jt-name emby-button button-flat" hidden></button>
-        <div class="jt-searchbox"><input class="jt-search emby-input" type="search" placeholder="Filme, Serien und Folgen suchen" aria-label="Bibliothek durchsuchen"></div>
+        <div class="jt-searchbox"><input class="jt-search emby-input" type="search" placeholder="${tr('Filme, Serien und Folgen suchen','Search movies, shows and episodes')}" aria-label="${tr('Bibliothek durchsuchen','Search library')}"></div>
         <div class="jt-results"></div></section>
         <section data-page="prefs" hidden>
-          <label><input type="checkbox" data-pref="autoplay"> Beim Wechsel automatisch abspielen</label>
-          <p class="fieldDescription">Aus: Jeder Titel merkt sich während der Rotation, ob er pausiert war.</p>
-          <label><input type="checkbox" data-pref="clock"> Timer in der Playerleiste</label>
-          <label><input type="checkbox" data-pref="power"> Ein-/Ausschalter in der Playerleiste</label>
-        </section></main>
-        <button class="jt-start emby-button raised button-submit">Rotation starten</button></dialog>
+          <label><input type="checkbox" data-pref="autoplay"> ${tr('Beim Wechsel automatisch abspielen','Play automatically when switching')}</label>
+          <p class="fieldDescription">${tr('Aus: Jeder Titel merkt sich während der Rotation, ob er pausiert war.','Off: Each title remembers whether it was paused during rotation.')}</p>
+          <label><input type="checkbox" data-pref="plus"> ${tr('Plus auf Medienkarten anzeigen','Show plus button on media cards')}</label>
+        </section></main></dialog>
       <button class="jt-msg raised emby-button"></button><aside></aside>`;
-    const leave=button('close','Player schließen',exit);
+    const leave=button('close',tr('Player schließen','Close player'),exit);
     leave.classList.add('jt-leave');
     d.append(leave);
-    $('header',d).append(button('close','Fenster schließen',dismiss));
+    $('header',d).append(button('close',tr('Fenster schließen','Close window'),dismiss));
     for (const input of d.querySelectorAll('input[type=checkbox]')) input.setAttribute('role','switch');
     $('.jt-power',d).onclick=switchPower;
     for (const b of d.querySelectorAll('[data-tab]')) b.onclick=()=>tab(b.dataset.tab);
@@ -826,11 +863,11 @@
       input.onchange=()=>{
         prefs[input.dataset.pref]=input.checked;
         store(`${key}:options`,JSON.stringify(prefs));
-        if (current()) controls(docOf(current()));
+        if (input.dataset.pref==='plus') syncCards();
       };
     }
-    $('aside',d).append(button('keyboard_arrow_up','Vorheriges Video',()=>move(-1)),
-      button('keyboard_arrow_down','Nächstes Video',()=>move(1)));
+    $('aside',d).append(button('keyboard_arrow_up',tr('Vorheriges Video','Previous video'),()=>move(-1)),
+      button('keyboard_arrow_down',tr('Nächstes Video','Next video'),()=>move(1)));
     setAuto(false);
     $('.jt-auto',d).onchange = e=>setAuto(e.target.checked);
     seconds = loadDuration(seconds);
@@ -843,10 +880,9 @@
         release(p.item); start(index);
       } else resume(p);
     };
-    $('.jt-start',d).onclick = () => rotating ? hidePanel() : start(firstIndex());
     let timer;
     const input=$('.jt-search',d);
-    const reset=button('cancel','Suche leeren',()=>{
+    const reset=button('cancel',tr('Suche leeren','Clear search'),()=>{
       input.value='';
       input.oninput();
       input.focus();
@@ -932,6 +968,16 @@
     win.addEventListener('wheel',e=>{
       if (!rotating || !enabled(e) || e.ctrlKey) return;
       consume(e);
+      if (e.target.closest?.('.jt-clock')) {
+        if (!e.deltaY) return;
+        seconds=Math.max(1,Math.min(3600,seconds-Math.sign(e.deltaY)));
+        elapsed=0; lastTick=performance.now();
+        current().intervalUntil=lastTick+1800;
+        store(`${key}:interval`,String(seconds));
+        $('.jt-minutes',dialog).value=Math.floor(seconds/60);
+        $('.jt-seconds',dialog).value=seconds%60;
+        tick(); return;
+      }
       if (Math.abs(e.deltaY)<(e.deltaMode?1:8) || performance.now()-lastWheel<350) return;
       lastWheel = performance.now(); move(Math.sign(e.deltaY));
     },{passive:false,capture:true});
@@ -996,8 +1042,13 @@
       key = next; api = a;
       let state;
       try { state = JSON.parse(localStorage.getItem(key)); } catch {}
-      prefs={autoplay:true};
-      try { Object.assign(prefs,JSON.parse(localStorage.getItem(`${key}:options`))); } catch {}
+      prefs={autoplay:true,plus:false};
+      try {
+        const options=JSON.parse(localStorage.getItem(`${key}:options`));
+        prefs.autoplay=options?.autoplay!==false;
+        prefs.plus=options?.plus===true;
+      } catch {}
+      if(!prefs.plus) document.querySelectorAll('[data-jt-card]').forEach(b=>b.remove());
       queue = Array.isArray(state?.queue) ? state.queue.filter(q=>/^[a-f0-9-]{32,36}$/i.test(q?.id)).slice(0,max) : [];
       index = queue[state?.index] ? state.index : 0;
       seconds = loadDuration(state?.seconds);
@@ -1041,15 +1092,22 @@
       if (drawer) parent.append(link);
       else (parent.querySelector('[data-jb-menu]') || fav).after(link);
     }
-    let added = false;
-    for (const card of document.querySelectorAll('.card[data-id]:is([data-type="Movie"],[data-type="Episode"],[data-type="Video"])')) {
-      const box = $('.cardScalable',card);
-      if (!box || $('[data-jt-id]',box) || card.closest('.jb-root')) continue;
-      const name = $('.cardImageContainer',card)?.getAttribute('aria-label') || $('.cardText',card)?.textContent || 'Video';
-      box.append(addButton(card.dataset.id,name));
-      added = true;
+    if (prefs.plus) syncCards();
+  }
+  function syncCards() {
+    for(const b of document.querySelectorAll('[data-jt-card]')) {
+      if(!prefs.plus || b.closest('[data-id]')?.dataset.id!==b.dataset.jtId) b.remove();
     }
-    if (added) updateButtons();
+    if(!prefs.plus) return;
+    let added=false;
+    for (const card of document.querySelectorAll(':is(.card,.listItem)[data-id]:is([data-type="Movie"],[data-type="Episode"],[data-type="Video"])')) {
+      const box=$('.cardScalable,.listItemImage',card);
+      if(!box || $('[data-jt-card]',box) || card.closest('#jt,.jb-probe')) continue;
+      const name=$('.cardImageContainer',card)?.getAttribute('aria-label') || $('.cardText,.listItemBodyText',card)?.textContent || 'Video';
+      const plus=addButton(card.dataset.id,name);
+      plus.dataset.jtCard='';box.append(plus);added=true;
+    }
+    if(added) updateButtons();
   }
   let pending = false;
   function schedule() {

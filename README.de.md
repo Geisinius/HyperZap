@@ -6,13 +6,13 @@ Wie früher beim Durchzappen im Fernsehen – nur bestimmst du selbst, was läuf
 
 ## Deine Rotation zusammenstellen
 
-Auf der Startseite öffnest du **HyperZap → Hinzufügen**. Suche nach einem Film oder wähle aus einer Serie einzelne Folgen aus. Mit **+** auf einem Poster kannst du auch beim Stöbern Titel sammeln, etwa auf der Posterwand von [MediaSphere](https://github.com/Geisinius/MediaSphere/blob/main/README.de.md).
+Unter **HyperZap → Hinzufügen** findest du Vorschläge aus **Weiterschauen**, **Als Nächstes** und **Zuletzt hinzugefügt**. Oder suche direkt nach Filmen, Serien und Folgen. **Optionen → Plus auf Medienkarten anzeigen** aktiviert das Plus oben rechts auf Film- und Folgenbildern, auch in Staffellisten und auf der [MediaSphere](https://github.com/Geisinius/MediaSphere/blob/main/README.de.md)-Wand. Es ist anfangs ausgeschaltet.
 
 | Jellyfin-Standardansicht (0.5.0) | Mit Custom CSS (0.5.0) |
 |:---:|:---:|
 | [![HyperZap · Jellyfin-Standardansicht](docs/preview.png)](docs/preview.png) | [![HyperZap · Mit Custom CSS](docs/preview-custom.png)](docs/preview-custom.png) |
 
-Unter **Rotation** verschiebst du Titel mit **↑** nach oben. Wähle **Rotation starten** oder klicke direkt auf den Titel, mit dem du anfangen möchtest. Zum Zappen nutze das Mausrad, wische nach oben oder unten oder drücke **↑ / ↓**.
+Unter **Rotation** verschiebst du Titel mit **↑** nach oben. Wähle oben rechts **▶ Start** in Mintgrün oder klicke direkt auf den Titel, mit dem du anfangen möchtest. Zum Zappen nutze das Mausrad, wische nach oben oder unten oder drücke **↑ / ↓**.
 
 **Aussetzen:** Mit dem Pausensymbol überspringst du einen Titel, bis du ihn mit ▶ wieder aufnimmst. Er belegt weiterhin einen Platz. Beim erneuten Öffnen übernimmt HyperZap den aktuellen Jellyfin-Fortschritt. Das Menü öffnet sich direkt über deiner Bibliothek.
 
@@ -20,10 +20,10 @@ Unter **Rotation** verschiebst du Titel mit **↑** nach oben. Wähle **Rotation
 
 <p align="center"><img src="docs/player.png" width="560" alt="Ausschnitt der Playerleiste mit HyperZap-Menü, Timer und Ein-/Ausschalter neben den Untertiteln"></p>
 
-Neben den Untertiteln findest du das **Videosymbol**. Damit übernimmst du das laufende Video in die Rotation und ergänzt weitere Titel, während es weiterspielt. Unter **Optionen** kannst du zwei weitere Schaltflächen einblenden, die im Bild blau hervorgehoben sind:
+Neben den Untertiteln findest du das **Videosymbol**. Damit übernimmst du das laufende Video in die Rotation und ergänzt weitere Titel, während es weiterspielt. Die weiteren Schaltflächen erscheinen automatisch:
 
-- **Timer:** Schaltet den automatischen Wechsel ein und aus. Die Dauer stellst du unter **Rotation → Autoscroll** ein. Beim Pausieren, Laden oder Bearbeiten hält der Countdown an.
-- **Ein-/Ausschalter:** Beendet die Rotation und lässt den aktuellen Titel weiterlaufen. Deine Auswahl bleibt für später gespeichert.
+- **Timer:** Während der Rotation schaltet die Uhr Autoscroll ein oder aus. Mit dem Mausrad über der Uhr änderst du die Dauer in Sekundenschritten. Pause, Laden und Bearbeiten unterbrechen den Countdown.
+- **Ein-/Ausschalter:** Startet eine verfügbare Rotation oder beendet sie. Wie beim dunklen **⏻ Aus** im Menü läuft das aktuelle Video weiter. Die Liste bleibt erhalten.
 
 Soll ein von Hand pausierter Titel beim Zurückzappen pausiert bleiben? Deaktiviere **Optionen → Beim Wechsel automatisch abspielen**.
 
