@@ -189,17 +189,27 @@
     } catch { if (seq === searchId) results.textContent = 'Bibliothek konnte nicht geladen werden.'; }
   }
 
-  // Jellyfin Web 12.4 doesn't publish playbackManager on window. Resolve the
-  // existing singleton in each realm without hard-coding webpack module IDs.
-  function manager(win) {
+  // Resolve Jellyfin Web 12.4 singletons without hard-coding webpack module IDs.
+  function singleton(win,marker,matches) {
     let runtime;
     win.webpackChunk.push([[`jt-${Date.now()}`],{},r=>{runtime=r;}]);
     for (const [id,factory] of Object.entries(runtime.m)) {
-      if (!factory.toString().includes('_playNextAfterEnded')) continue;
-      const pm = Object.values(runtime(id)).find(x=>x?.getCurrentPlayer && x?.play && x?.currentItem);
-      if (pm) return pm;
+      if (!factory.toString().includes(marker)) continue;
+      const instance = Object.values(runtime(id)).find(matches);
+      if (instance) return instance;
     }
-    throw Error('Jellyfin-Player nicht gefunden');
+  }
+  async function refreshHome(owner) {
+    if (owner!==key || !api || owner!==`jellytok:${api.serverId()}:${api.getCurrentUserId()}`) return;
+    // The parent page never sees the embedded players' playbackstop events.
+    const client = singleton(window,'jellyfin-query-cache',x=>x?.invalidateQueries);
+    const user = api.getCurrentUserId();
+    await client?.invalidateQueries({refetchType:'none',predicate:({queryKey:[scope,id,type,params]})=>
+      scope==='User' && id===user && (type==='NextUp' ||
+        (type==='ResumeItems' && params?.mediaTypes?.includes('Video')))});
+    if (owner!==key || dialog) return;
+    for (const row of document.querySelectorAll('.homePage .itemsContainer[data-monitor="videoplayback,markplayed"]'))
+      row.notifyRefreshNeeded?.(true);
   }
   const active = p => p === current() && !editing && !document.hidden;
   const alive = p => players.get(p.item) === p;
@@ -271,7 +281,8 @@
         }
         if (!alive(p) || w.ApiClient?.getCurrentUserId() !== api.getCurrentUserId() ||
             w.ApiClient.serverId() !== api.serverId()) return;
-        p.pm = manager(w);
+        p.pm = singleton(w,'_playNextAfterEnded',x=>x?.getCurrentPlayer && x?.play && x?.currentItem);
+        if (!p.pm) throw Error('Jellyfin-Player nicht gefunden');
         // Fullscreen must contain the entire rotation, including the other frames.
         p.pm.toggleFullscreen = toggleFullscreen;
         p.pm.isFullscreen = () => !!document.fullscreenElement;
@@ -296,6 +307,7 @@
           if (!alive(p)) return e.target.pause();
           p.video = e.target;
           p.started = true;
+          dialog.dataset.played = '1';
           p.endedAt = 0;
           p.blocked = false;
           p.error = false;
@@ -412,10 +424,13 @@
     posters?.disconnect();
     for (const item of players.keys()) release(item);
     save();
-    const old = dialog;
+    const old = dialog, owner = key;
     dialog = null;
     old.close(); old.removeAttribute('id');
-    setTimeout(()=>old.remove(),550);
+    setTimeout(()=>{
+      old.remove();
+      if (old.dataset.played) refreshHome(owner).catch(()=>console.warn('JellyTok: Startseite konnte nicht aktualisiert werden.'));
+    },550);
     if (old.dataset.fullscreen && document.fullscreenElement === document.documentElement)
       document.exitFullscreen().catch(()=>{});
   }
