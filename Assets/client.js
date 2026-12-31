@@ -194,7 +194,22 @@
     else refreshProgress(item,dialog);
     save(); renderQueue();
   }
+  function showCurrentVideo() {
+    const row=$('.jt-current',dialog);
+    const meta=pendingHost?.meta || (!current() && localVideo()?.meta);
+    const missing=meta && !queue.some(q=>q.id===meta.Id);
+    row.hidden=!missing;
+    if (!missing) return;
+    row.textContent=`Aktuelles Video: ${label(meta)} · ${queue.length>=max?'Platz freigeben':'+ Hinzufügen'}`;
+    row.onclick=()=>{
+      if (queue.length>=max) return tab('queue');
+      if (!current() && !pendingHost) pendingHost=localVideo();
+      if (pendingHost) attachHost();
+      renderQueue();
+    };
+  }
   function renderQueue() {
+    showCurrentVideo();
     const list = $('.jt-list',dialog);
     list.replaceChildren();
     const pending=$('.jt-pending',dialog);
@@ -698,6 +713,7 @@
       b.setAttribute('aria-selected',String(on));
     }
     if (name==='add') {
+      showCurrentVideo();
       search();
       $('.jt-search',dialog).focus();
     }
@@ -785,7 +801,8 @@
           <label><input class="emby-input jt-seconds" type="number" inputmode="numeric" min="0" max="59" aria-label="Sekunden pro Video"> Sek.</label>
         </div></div>
         </section>
-        <section data-page="add" hidden><div class="jt-searchbox"><input class="jt-search emby-input" type="search" placeholder="Filme, Serien und Folgen suchen" aria-label="Bibliothek durchsuchen"></div>
+        <section data-page="add" hidden><button class="jt-current jt-name emby-button button-flat" hidden></button>
+        <div class="jt-searchbox"><input class="jt-search emby-input" type="search" placeholder="Filme, Serien und Folgen suchen" aria-label="Bibliothek durchsuchen"></div>
         <div class="jt-results"></div></section>
         <section data-page="prefs" hidden>
           <label><input type="checkbox" data-pref="autoplay"> Beim Wechsel automatisch abspielen</label>

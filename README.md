@@ -27,6 +27,8 @@ Look for the **video library icon** next to subtitles. It adds the current video
 
 Want a video you paused manually to stay paused when you switch back? Turn off **Beim Wechsel automatisch abspielen** (Play automatically when switching) in **Optionen**.
 
+If the current video is missing, find it above the search box in **Hinzufügen**. With five slots taken, **Platz freigeben** takes you to the list to free a slot.
+
 Switch away before skipping or removing the current title. If all five slots are taken, free one to bring in the video you are watching. **Andere entfernen** (Remove others) keeps it playing on its own. The timer only appears during rotation. Browser Back ends playback and stops the timer.
 
 ## Installation

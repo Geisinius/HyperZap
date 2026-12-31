@@ -27,6 +27,8 @@ Neben den Untertiteln findest du das **Videosymbol**. Damit übernimmst du das l
 
 Soll ein von Hand pausierter Titel beim Zurückzappen pausiert bleiben? Deaktiviere **Optionen → Beim Wechsel automatisch abspielen**.
 
+Fehlt das laufende Video, findest du es unter **Hinzufügen** direkt über der Suche. Bei fünf belegten Plätzen bringt dich **Platz freigeben** zur Rotation.
+
 Der aktuelle Titel bleibt in der Liste. Zum Aussetzen oder Entfernen zuerst wechseln. Bei fünf belegten Plätzen gibst du einen frei, damit das laufende Video nachrückt. **Andere entfernen** lässt es allein weiterlaufen. Der Timer erscheint nur während einer Rotation. Browser-Zurück beendet die Wiedergabe einschließlich Timer.
 
 ## Installation
