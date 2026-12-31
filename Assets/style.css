@@ -6,49 +6,72 @@
 .cardScalable > button[data-jt-id] {position:absolute; top:7px; left:7px; z-index:6; background:#0009; color:white; padding:5px; border-radius:50%}
 .jt-toast {position:fixed; z-index:999999; bottom:10%; left:50%; transform:translateX(-50%); background:Canvas; color:CanvasText; border-radius:18px; padding:12px 20px; text-align:center}
 body:has(#jt[open]) {overflow:hidden}
-#jt[open] {position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none;
-  border:0; padding:0; overflow:auto; color:inherit; font:inherit; overscroll-behavior:none; border-radius:0}
-#jt[open]:not(.jt-edit) {overflow:hidden; background:black; color:white; box-shadow:none; border:none; outline:none; padding:0}
-#jt * {box-sizing:border-box}
-#jt header {display:flex; align-items:center; gap:15px; padding:14px 3vw}
-#jt h1 {margin:0; font-size:1.55em}
-#jt button {cursor:pointer}
-#jt button:disabled {opacity:.55; cursor:default}
-#jt :focus-visible {outline:2px solid currentColor}
+#jt[open] {position:fixed; z-index:99999; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none;
+  border:0; padding:0; overflow:hidden; background:black; color:inherit; font:inherit; outline:none; border-radius:0}
+#jt.jt-native, #jt.jt-edit:not(:has(.jt-active)) {background:transparent; pointer-events:none}
+#jt.jt-solo aside, #jt.jt-edit aside, #jt .jt-msg:empty, #jt [hidden], #jt .jt-panel:not([open]) {display:none}
+#jt.jt-native .jt-stage {opacity:0; pointer-events:none}
 #jt .jt-stage, #jt iframe {position:absolute; inset:0; width:100%; height:100%; border:0}
 #jt iframe {opacity:0; pointer-events:none; background:black}
 #jt iframe.jt-active {opacity:1; pointer-events:auto}
-#jt aside {position:absolute; z-index:2; right:2vw; top:43%; transform:translateY(-50%); display:flex; flex-direction:column; align-items:center; gap:.3em; transition:opacity .2s}
-#jt aside button, #jt .jt-position {color:white; background:#0009; border-radius:2em; text-shadow:0 1px 3px black}
-#jt .jt-position {padding:.25em .6em; font-size:.85em}
-#jt [aria-pressed=true], button[data-jt-id][aria-pressed=true] {outline:2px solid currentColor}
-#jt .jt-msg {position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:1}
-#jt.jt-loading .jt-stage {visibility:hidden}
-#jt .jt-msg:empty, #jt:not(.jt-edit) :is(header,main), #jt.jt-edit :is(aside,.jt-stage,.jt-msg) {display:none}
+#jt aside {position:absolute; z-index:2; right:2vw; top:45%; transform:translateY(-50%); display:flex; flex-direction:column; gap:.6em; transition:opacity .2s; pointer-events:auto}
+#jt aside button {color:white; background:#0009; border-radius:50%; font-size:1.35em}
 #jt.jt-hide aside:not(:focus-within) {opacity:0; pointer-events:none}
-#jt .jt-settings {display:flex; gap:16px; align-items:center; justify-content:space-between; margin-top:1.3em; flex-wrap:wrap}
-#jt .jt-duration {display:flex; align-items:center; gap:1em}
-#jt .jt-duration label {white-space:nowrap}
-#jt .jt-duration input {width:4em; display:inline-block; padding:.4em; text-align:center; font-variant-numeric:tabular-nums}
-#jt main {margin:0 auto; padding:0 5vw 36px; max-width:1250px; display:grid; grid-template-columns:1fr 1.15fr; gap:6vw}
-#jt section {min-width:0}
-#jt h2 {margin:12px 0 16px; font-size:23px}
-#jt small {float:right; font-size:16px; line-height:34px}
-#jt .jt-row {display:flex; gap:8px; align-items:center; min-height:64px; border-bottom:1px solid color-mix(in srgb,currentColor 15%,transparent); padding:7px 3px}
-#jt .jt-row img {width:50px; height:60px; object-fit:cover; border-radius:6px}
-#jt .jt-number {min-width:24px; font-variant-numeric:tabular-nums}
-#jt .jt-name {flex:1; text-align:left; background:none; border:none; font:inherit; color:inherit; padding:10px 0; overflow-wrap:anywhere}
-#jt .jt-name:hover {text-decoration:underline}
-#jt .jt-start, #jt .jt-search {width:100%; margin:0}
-#jt button.jt-start {margin-top:20px}
-#jt .jt-search {margin-bottom:12px}
-#jt .jt-results {max-height:calc(100dvh - 260px); overflow:auto; padding:4px}
-@media(max-width:760px) {
-  #jt main {display:block}
-  #jt .jt-results {max-height:none}
-  #jt h2 {margin:18px 0 8px}
-  #jt .jt-row {min-height:53px; padding:4px 2px}
+#jt .jt-msg {position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:1; pointer-events:auto}
+#jt.jt-loading .jt-stage {visibility:hidden}
+#jt .jt-panel[open] {position:fixed; inset:0; margin:auto!important; width:min(32em,94vw); height:fit-content; max-width:94vw; max-height:90dvh; display:flex; flex-direction:column; box-sizing:border-box; border:0; padding:1em!important; pointer-events:auto; font:inherit; color:inherit; overflow:hidden}
+#jt .jt-panel::backdrop {background:rgba(0,0,0,.32); pointer-events:auto}
+#jt.jt-in-player .jt-panel[open] {inset:auto 3vw min(6em,10dvh) auto; margin:0!important; max-height:86dvh; transform-origin:bottom right}
+@media(prefers-reduced-motion:no-preference) {
+  #jt.jt-in-player .jt-panel[open] {animation:jt-open .16s ease-out}
+  @keyframes jt-open {from {opacity:0; transform:translateY(.6em) scale(.97)}}
 }
-@media(max-height:600px) {
-  #jt aside {flex-direction:row; top:18%; right:4%}
+#jt .jt-panel header, #jt .jt-panel nav, #jt .jt-settings, #jt .jt-duration, #jt .jt-row {display:flex; align-items:center; gap:.55em}
+#jt .jt-panel header h2 {margin:0 auto 0 0; font-size:1.35em}
+#jt .jt-panel nav {margin:.8em 0; padding:.25em; gap:.2em; border-radius:.9em; background:color-mix(in srgb,currentColor 7%,transparent)}
+#jt .jt-panel nav button {flex:1; padding:.65em .2em; font-size:1em; margin:0; border:0; border-radius:.7em}
+#jt .jt-panel nav button:hover, #jt .jt-panel .jt-add:hover {background:color-mix(in srgb,currentColor 10%,transparent)}
+#jt .jt-panel nav [aria-selected=true] {background:color-mix(in srgb,currentColor 19%,transparent); font-weight:700}
+#jt .jt-panel button:disabled:not(.jt-power) {opacity:.55}
+#jt .jt-panel .jt-power:disabled {opacity:1!important; border-style:dashed}
+#jt .jt-list p {text-align:center; margin:.7em 0 1em; line-height:1.45}
+#jt .jt-panel :is(.jt-start,.jt-add) {display:flex; align-items:center; justify-content:center; gap:.35em; border-radius:.8em; padding:.8em; width:100%; box-sizing:border-box}
+#jt .jt-panel .jt-add {margin:.6em 0 1em; border:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+#jt .jt-panel .paper-icon-button-light {display:inline-flex; align-items:center; justify-content:center; padding:.45em; border-radius:50%}
+#jt .jt-panel .paper-icon-button-light:hover {background:color-mix(in srgb,currentColor 16%,transparent)}
+#jt .jt-panel main {overflow:auto; min-height:0; padding:.25em; overscroll-behavior:contain}
+#jt .jt-panel button {cursor:pointer}
+#jt .jt-panel button:disabled {cursor:default}
+#jt .jt-panel .jt-power {display:inline-flex; align-items:center; justify-content:center; gap:.4em; min-width:5.7em; margin:0; padding:.55em .9em; border-radius:2em; font-weight:700; opacity:1; color:#fff!important; background:#343945!important; border:1px solid #aeb6c4; text-shadow:none}
+#jt .jt-panel .jt-power::before {content:'power_settings_new'; font:1.25em 'Material Icons'; font-feature-settings:'liga'}
+#jt .jt-panel .jt-power[aria-pressed=true] {background:#80edd4!important; color:#09261e!important; border-color:transparent}
+#jt .jt-panel .jt-power:enabled:hover {box-shadow:0 0 0 2px currentColor}
+#jt [aria-current=true], .videoOsdBottom :is(.jt-switch,.jt-clock,.jt-manage)[aria-pressed=true] {color:var(--jf-palette-primary-main,var(--mui-palette-primary-main,#00a4dc))}
+#jt .jt-count {display:block; text-align:right; margin-bottom:.4em}
+#jt .jt-count:has(+ .jt-list p) {display:none}
+#jt .jt-row {min-height:3.4em; padding:.25em; box-sizing:border-box}
+#jt .jt-row img {width:2.5em; height:3.2em; object-fit:cover; border-radius:.2em}
+#jt .jt-name {flex:1; min-width:0; text-align:left; background:none; border:none; font:inherit; color:inherit; padding:.45em 0; overflow-wrap:anywhere; white-space:normal; margin:0; justify-content:start}
+#jt .jt-name:hover {text-decoration:underline}
+#jt .jt-start, #jt .jt-search {width:100%; margin:.65em 0 0; box-sizing:border-box; flex-shrink:0}
+#jt .jt-results {max-height:47dvh; overflow:auto; margin-top:.65em; overscroll-behavior:contain}
+#jt .jt-settings {justify-content:space-between; flex-wrap:wrap; margin:.5em 0}
+#jt .jt-duration label {white-space:nowrap}
+#jt .jt-duration input {width:3.3em; display:inline-block; padding:.5em; box-sizing:border-box; text-align:center; font-variant-numeric:tabular-nums; appearance:textfield; border-radius:.6em}
+#jt .jt-duration input::-webkit-inner-spin-button {appearance:none}
+#jt .jt-duration input:hover {outline:1px solid currentColor}
+#jt [data-page=prefs] label, #jt .jt-settings>label {display:flex; align-items:center; gap:.7em; padding:.7em 0; cursor:pointer}
+#jt [data-page=prefs] p {margin:0 0 .7em 3.6em}
+#jt input[role=switch] {appearance:none; flex:none; margin:0; width:2.65em; height:1.5em; padding:.2em; border:0; border-radius:1em; background:#626875; box-shadow:inset 0 0 0 1px #ffffff50; font-size:inherit; cursor:pointer}
+#jt input[role=switch]::before {content:''; display:block; width:1.1em; height:1.1em; background:white; border-radius:50%}
+#jt input[role=switch]:checked {background:var(--jf-palette-primary-main,var(--mui-palette-primary-main,#00a4dc))}
+#jt input[role=switch]:checked::before {transform:translateX(1.15em)}
+@media(prefers-reduced-motion:no-preference) {
+  #jt input[role=switch]::before {transition:transform .15s}
+}
+.jt-position {font-size:.55em; font-variant-numeric:tabular-nums; white-space:nowrap}
+@media(max-width:600px) {
+  #jt .jt-panel[open] {padding:.7em!important; font-size:.9em}
+  #jt .jt-row {gap:.2em}
+  .jt-position {display:none}
 }

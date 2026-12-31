@@ -24,8 +24,30 @@
   }
   let key, api, queue = [], dialog, editing, index = 0, searchId = 0;
   let seconds = 60, auto = false, elapsed = 0, tickTimer, lastTick, lastWheel = -Infinity;
+  let rotating = false, prefs = {}, host, pendingHost, playback;
   const players = new Map();
   const current = () => players.get(queue[index]);
+  const docOf = p => p.native ? document : p.frame.contentDocument;
+  function focusPlayer(p) {
+    if (!p) return;
+    if (p.native) {
+      window.focus();
+      dialog.focus({preventScroll:true});
+    } else {
+      p.frame.focus({preventScroll:true});
+      p.frame.contentWindow?.focus();
+    }
+  }
+  function compatible(a) {
+    const ua = navigator.userAgent;
+    return /^(Jellyfin Web|Jellyfin%20Web)$/i.test(a?.appName?.()) &&
+      !window.NativeShell && !window.Android && !window.tizen && !window.webOS &&
+      !/SMART-TV|SmartTV|Tizen|Web0S|webOS|HbbTV|Android TV|Fire TV|AFT\w+|CrKey|iPhone|iPad|iPod|;\s*wv\)/i.test(ua) &&
+      !(navigator.platform==='MacIntel' && navigator.maxTouchPoints>1) &&
+      !document.documentElement.classList.contains('layout-tv') &&
+      !!window.webpackChunk && !!window.HTMLDialogElement?.prototype.showModal &&
+      'inert' in HTMLElement.prototype && !!window.IntersectionObserver;
+  }
   function store(name,value) {
     try { localStorage.setItem(name,value); }
     catch { notice('Browserspeicher nicht verfügbar – Änderungen gelten nur bis zum Neuladen.'); }
@@ -45,13 +67,25 @@
       minutes.value = Math.floor(seconds/60);
       rest.value = seconds%60;
     };
-    const update = () => {
-      const whole = el => Math.max(0,Math.trunc(el.valueAsNumber || 0));
-      seconds = Math.max(1,Math.min(3600,whole(minutes)*60 + whole(rest)));
+    const update = (value) => {
+      seconds = Math.max(1,Math.min(3600,value));
       elapsed = 0;
       store(`${key}:interval`,String(seconds));
     };
-    minutes.oninput = rest.oninput = update;
+    minutes.oninput = rest.oninput = () => {
+      const whole = el => Math.max(0,Math.trunc(el.valueAsNumber || 0));
+      update(whole(minutes)*60 + whole(rest));
+    };
+    for (const [field,step] of [[minutes,60],[rest,1]]) {
+      field.addEventListener('wheel',e=>{
+        if (e.ctrlKey || !e.deltaY) return;
+        e.preventDefault();
+        const change = -Math.sign(e.deltaY)*step;
+        if (step===60 && seconds+change<0) return;
+        update(seconds+change);
+        display();
+      },{passive:false});
+    }
     $('.jt-duration',d).addEventListener('focusout',e=>{
       if (!e.currentTarget.contains(e.relatedTarget)) display();
     });
@@ -62,7 +96,7 @@
     if (!toast) {
       toast = make('div', '', 'jt-toast');
       toast.setAttribute('role','status');
-      (dialog || document.body).append(toast);
+      (dialog?.querySelector('dialog[open]') || dialog || document.body).append(toast);
     }
     toast.textContent = msg;
     clearTimeout(toast.timer);
@@ -73,10 +107,14 @@
     if (i < 0 && queue.length >= max) return notice('Rotation voll · Entferne zuerst einen Titel.');
     const before = queue[index];
     if (i >= 0) {
+      if (players.get(queue[i])===current() && current()) return notice('Zum Entfernen zuerst einen anderen Titel wählen.');
       release(queue[i]);
       queue.splice(i,1);
     } else queue.push({id,name});
     index = Math.max(0, queue.indexOf(before));
+    if (pendingHost && queue.length<max) attachHost();
+    if (rotating && queue.length<2) disable();
+    else if (rotating && i<0) prepare(queue.at(-1));
     save();
     if (dialog) renderQueue();
     else notice(`${i < 0 ? 'Hinzugefügt' : 'Entfernt'} · JellyTok ${queue.length}/5`);
@@ -104,21 +142,36 @@
     const list = $('.jt-list',dialog);
     list.replaceChildren();
     $('.jt-count',dialog).textContent = `${queue.length} / 5`;
-    $('.jt-start',dialog).disabled = queue.length < 2;
-    if (!queue.length) list.append(make('p','Wähle zwei bis fünf Videos aus. Mit dem Plus auf Jellyfin-Postern kannst du sie auch direkt hinzufügen.'));
+    $('.jt-start',dialog).disabled = !rotating && (queue.length < 2 || !!pendingHost);
+    $('.jt-start',dialog).textContent = rotating ? 'Fertig' : 'Rotation starten';
+    $('.jt-power',dialog).textContent = rotating ? 'Ein' : 'Aus';
+    $('.jt-power',dialog).setAttribute('aria-pressed',String(rotating));
+    $('.jt-power',dialog).disabled = $('.jt-start',dialog).disabled;
+    list.classList.toggle('paperList',!!queue.length);
+    if (!queue.length) list.append(make('p','Wähle Videos aus – hier oder per + auf dem Poster.'));
     queue.forEach((q,i) => {
-      const row = make('div','','jt-row');
-      const name = make('button',q.name,'jt-name');
-      name.disabled = queue.length < 2;
+      const row = make('div','','jt-row listItem');
+      const name = make('button',q.name,'jt-name listItemBody emby-button button-flat');
+      const slot = players.get(q);
+      const selected = !!slot && slot===current();
+      name.disabled = queue.length < 2 || !!pendingHost;
+      if (selected) row.setAttribute('aria-current','true');
+      const video = slot?.video;
+      if (video?.duration && Number.isFinite(video.duration))
+        name.append(make('small',` · ${Math.round(100*video.currentTime/video.duration)} %`));
       name.onclick = () => start(i);
-      row.append(make('small',String(i+1),'jt-number'),name);
+      const img = make('img');
+      img.alt = ''; img.loading = 'lazy';
+      img.onerror=()=>img.remove();
+      img.src = api.getScaledImageUrl(q.id,{type:'Primary',maxWidth:96});
+      row.append(make('span',selected?'play_arrow':String(i+1),selected?'material-icons':'jt-number'),img,name);
       if (i) row.append(button('arrow_upward','Nach oben',() => {
         const keep = queue[index];
         queue.splice(i-1,0,...queue.splice(i,1));
         index = queue.indexOf(keep);
         save(); renderQueue();
       }));
-      row.append(button('close','Entfernen',() => toggle(q.id,q.name,q)));
+      if (!selected) row.append(button('close','Entfernen',() => toggle(q.id,q.name,q)));
       list.append(row);
     });
   }
@@ -128,7 +181,7 @@
     const id = series ? `series:${series}` : `term:${term}`;
     const cached = searches.get(id);
     if (cached && performance.now()<cached.until) return cached.request;
-    const params = {UserId:api.getCurrentUserId(),Recursive:true,Limit:50,
+    const params = {UserId:api.getCurrentUserId(),Recursive:true,Limit:term||series?50:20,
       EnableTotalRecordCount:false,EnableUserData:false,ImageTypeLimit:1,EnableImageTypes:'Primary',
       IncludeItemTypes:series ? 'Episode' : 'Movie,Episode,Video,Series',
       SortBy:series ? 'SortName' : 'DateCreated',SortOrder:series ? 'Ascending' : 'Descending'};
@@ -157,7 +210,7 @@
           target.src = target.dataset.src;
           posters.unobserve(target);
         }
-      },{rootMargin:'120px'});
+      },{root:results,rootMargin:'100px'});
       if (series) {
         const back = make('button','‹  Zurück zur Suche','jt-name');
         back.onclick = () => search();
@@ -165,9 +218,9 @@
       }
       if (!Items.length) results.append(make('p','Keine Treffer'));
       for (const item of Items) {
-        const row = make('div','','jt-row');
+        const row = make('div','','jt-row listItem');
         const name = label(item);
-        const text = make('button',name,'jt-name');
+        const text = make('button',name,'jt-name listItemBody emby-button button-flat');
         if (item.ImageTags?.Primary) {
           const img = make('img');
           img.alt = ''; img.decoding = 'async';
@@ -211,7 +264,7 @@
     for (const row of document.querySelectorAll('.homePage .itemsContainer[data-monitor="videoplayback,markplayed"]'))
       row.notifyRefreshNeeded?.(true);
   }
-  const active = p => p === current() && !editing && !document.hidden;
+  const active = p => p === current() && !document.hidden;
   const alive = p => players.get(p.item) === p;
   async function toggleFullscreen() {
     try {
@@ -240,6 +293,18 @@
     if (!p) return;
     players.delete(item);
     pause(p);
+    if (p.native) {
+      host = null;
+      if (dialog && current()?.frame && location.hash.startsWith('#/video')) {
+        // The frames share browser history. Let Jellyfin stop on viewhide:
+        // pm.stop() would go back in the *visible* iframe instead.
+        dialog.dataset.origin='#/home';
+        location.replace('#/home');
+        return;
+      }
+      try { Promise.resolve(p.pm.stop()).catch(()=>{}); } catch {}
+      return;
+    }
     // Let Jellyfin report Stopped and release its transcode before unloading.
     p.frame.inert = true;
     p.frame.classList.remove('jt-active');
@@ -254,7 +319,7 @@
       p.item.id = next.Id;
       p.item.name = label(next);
       p.item.time = 0;
-      p.frame.title = p.item.name;
+      if (p.frame) p.frame.title = p.item.name;
       if (p === current()) elapsed = 0;
       save(); updateButtons();
       if (editing) renderQueue();
@@ -265,6 +330,7 @@
     const p = {frame,item,created:performance.now()};
     players.set(item,p);
     frame.dataset.jtSlot = '';
+    frame.inert = !active(p);
     frame.jtBind = w=>bindInput(w,p);
     frame.title = item.name;
     frame.allow = 'autoplay; fullscreen';
@@ -313,7 +379,7 @@
           p.error = false;
           // Allow Jellyfin's own first playing handler to mount the OSD.
           if (!active(p)) p.video.pause();
-          else p.frame.focus();
+          else if (!editing) p.frame.focus();
           setTimeout(()=>{if(alive(p)) identify(p);},100);
         },true);
         const meta = await w.ApiClient.getItem(api.getCurrentUserId(),item.id);
@@ -332,47 +398,62 @@
     $('.jt-stage',dialog).append(frame);
   }
   function start(i,dir=0) {
-    if (queue.length<2) return;
+    if (queue.length<2 || pendingHost) return;
     const previous = current();
-    if (previous) pause(previous);
-    index = i; editing = false; elapsed = 0; lastTick = performance.now();
-    dialog.classList.remove('jt-edit','dialog');
+    if (previous && previous.item!==queue[i]) {
+      if (previous.started && previous.video) previous.userPaused = previous.video.paused;
+      pause(previous);
+    }
+    rotating = true;
+    index = i; elapsed = 0; lastTick = performance.now();
+    hidePanel();
     if (!current()) prepare(queue[i]);
     for (const item of queue) if (!players.has(item)) prepare(item);
     const p = current();
+    dialog.classList.toggle('jt-native',!!p.native);
+    dialog.classList.remove('jt-solo');
     for (const slot of players.values()) {
-      slot.frame.classList.toggle('jt-active',slot===p);
-      slot.frame.inert = slot!==p;
+      if (slot.frame) {
+        slot.frame.classList.toggle('jt-active',slot===p);
+        slot.frame.inert = slot!==p;
+      }
       if (slot!==p) pause(slot);
     }
-    if (dir && previous && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (dir && previous?.frame && p.frame && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const timing = {duration:185,easing:'ease-out'};
       previous.frame.animate([{opacity:1,transform:'translateY(0)'},{opacity:1,transform:`translateY(${-dir*100}%)`}],timing);
       p.frame.animate([{transform:`translateY(${dir*100}%)`},{transform:'translateY(0)'}],timing);
     }
-    resume(p);
-    p.frame.focus();
+    if (p!==previous && (prefs.autoplay!==false || !p.userPaused)) resume(p);
+    focusPlayer(p);
     save(); tick();
   }
   function move(direction) {
-    if (dialog && !editing) start((index+direction+queue.length)%queue.length,direction);
+    if (rotating && !editing) start((index+direction+queue.length)%queue.length,direction);
   }
   function setAuto(enabled) {
     auto = enabled; elapsed = 0; lastTick = performance.now();
     $('.jt-auto',dialog).checked = auto;
-    $('.jt-clock',dialog).setAttribute('aria-pressed',String(auto));
+    if (current()) controls(docOf(current()));
   }
   function tick() {
     const now = performance.now(), delta = Math.min(now-lastTick,500);
     lastTick = now;
     const p = current();
-    if (!dialog || editing || !p) return;
-    const doc = p.frame.contentDocument;
+    if (!dialog || !p) return;
+    const doc = docOf(p);
+    if (host && host!==p && !host.video.paused) pause(host);
     const v = doc?.querySelector('video');
     if (v) p.video = v;
     const osd = doc?.querySelector('#videoOsdPage .videoOsdBottom-maincontrols');
+    if (osd && v) {
+      identify(p);
+      controls(doc);
+    }
+    if (editing) return;
     if (p.endedAt && !p.backPressed && now-p.endedAt>1800 && !p.pm?.getNextItem() && (!v || v.ended)) {
       p.endedAt = 0;
+      if (!rotating) return exit();
       release(p.item);
       if (auto) move(1);
       else edit();
@@ -381,7 +462,6 @@
     if (osd && v) {
       p.hasOsd = true;
       p.missingSince = null;
-      identify(p);
     } else if (p.hasOsd) {
       p.missingSince ??= now;
       if (now-p.missingSince>2200) p.error = true;
@@ -394,7 +474,7 @@
     // A hidden stage cannot accept focus when the first playing event fires.
     const reveal = !loading && dialog.classList.contains('jt-loading');
     dialog.classList.toggle('jt-loading',loading);
-    if (reveal && !dialog.querySelector('aside:focus-within')) p.frame.focus();
+    if (reveal && !dialog.querySelector('aside:focus-within')) focusPlayer(p);
     dialog.classList.toggle('jt-hide',!loading && (menu ||
       (osd?.classList.contains('videoOsdBottom-hidden') && !(now < p.showUntil))));
     const msg = $('.jt-msg',dialog);
@@ -402,27 +482,148 @@
     if (msg.textContent !== text) msg.textContent = text;
     msg.disabled = !(failed || needPlay);
     const nextPrompt = doc?.querySelector('.upNextContainer:not(.hide)')?.offsetWidth;
-    if (auto && active(p) && !p.backPressed && !loading && !menu && !nextPrompt && v && !v.paused && !v.seeking && v.readyState>=3) {
+    if (rotating && auto && active(p) && !p.backPressed && !loading && !menu && !nextPrompt && v && !v.paused && !v.seeking && v.readyState>=3) {
       elapsed += delta;
       if (elapsed>=seconds*1000) return move(1);
     }
     const left = Math.ceil(seconds-elapsed/1000);
     const countdown = left < 60 ? `${left} s` : `${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
     const title = `${index+1}/${queue.length}`+(auto ? ` · ${countdown}` : '');
-    if ($('.jt-position',dialog).textContent !== title) $('.jt-position',dialog).textContent = title;
+    const counter = $('.jt-position',doc);
+    if (counter && counter.textContent !== title) counter.textContent = title;
+  }
+  // Use the existing Jellyfin OSD in the document that owns this player.
+  function controls(doc) {
+    const anchor = doc?.querySelector('#videoOsdPage .videoOsdBottom-maincontrols .btnSubtitles');
+    if (!anchor) return;
+    const bar = anchor.parentElement;
+    if (!$('.jt-manage',bar)) {
+      function add(icon,title,cls,action) {
+        const b = doc.createElement('button');
+        b.className=`paper-icon-button-light autoSize ${cls}`;
+        b.title=title;
+        b.setAttribute('aria-label',title);
+        const glyph=doc.createElement('span');
+        glyph.className=`xlargePaperIconButton material-icons ${icon}`;
+        glyph.setAttribute('aria-hidden','true');
+        b.append(glyph);
+        b.onclick=e=>{
+          e.preventDefault(); e.stopPropagation();
+          if (!dialog && !openNative()) return;
+          action();
+        };
+        anchor.before(b);
+        return b;
+      }
+      add('video_library','JellyTok','jt-manage',edit);
+      const clock=add('timer','Autoscroll umschalten','jt-clock',()=>{
+        if (!rotating) return edit();
+        setAuto(!auto); focusPlayer(current());
+      });
+      clock.append(make('small','','jt-position'));
+      add('power_settings_new','JellyTok ein- oder ausschalten','jt-switch',switchPower);
+    }
+    const clock=$('.jt-clock',bar), power=$('.jt-switch',bar);
+    clock.classList.toggle('hide',!prefs.clock);
+    power.classList.toggle('hide',!prefs.power);
+    for (const b of [power,$('.jt-manage',bar),clock]) {
+      const on=String(b===clock ? auto && rotating : rotating);
+      if (b.getAttribute('aria-pressed')!==on) b.setAttribute('aria-pressed',on);
+    }
+  }
+  function attachHost() {
+    const {pm,video,meta}=pendingHost;
+    let item=queue.find(q=>q.id===meta.Id);
+    if (!item && queue.length>=max) return;
+    if (!item) {
+      item={id:meta.Id,name:label(meta)};
+      queue.unshift(item);
+    }
+    index=queue.indexOf(item);
+    host={item,native:true,pm,video,started:true,hasOsd:true,created:performance.now()};
+    players.set(item,host);
+    pendingHost=null;
+  }
+  function localVideo() {
+    const video=$('video:not([hidden])');
+    if (!video) return;
+    playback ||= singleton(window,'_playNextAfterEnded',x=>x?.getCurrentPlayer && x?.play && x?.currentItem);
+    const player=playback?.getCurrentPlayer();
+    const meta=player?.isLocalPlayer && playback.currentItem(player);
+    if (meta?.Id && ['Episode','Movie','Video'].includes(meta.Type)) return {pm:playback,video,meta};
+  }
+  function openNative() {
+    pendingHost=localVideo();
+    if (!pendingHost) return false;
+    attachHost();
+    open(true);
+    return true;
+  }
+  function switchPower() {
+    if (rotating) {
+      disable();
+      hidePanel();
+    } else if (queue.length>=2 && !pendingHost) start(index);
+    else edit();
+  }
+  function disable() {
+    rotating=false;
+    setAuto(false);
+    dialog.classList.add('jt-solo');
+    for (const item of players.keys()) if (item!==queue[index]) release(item);
+    save();
+  }
+  function tab(name) {
+    for (const page of dialog.querySelectorAll('[data-page]')) page.hidden=page.dataset.page!==name;
+    for (const b of dialog.querySelectorAll('[data-tab]')) {
+      const on=b.dataset.tab===name;
+      b.classList.toggle('emby-tab-button-active',on);
+      b.setAttribute('aria-selected',String(on));
+    }
+    if (name==='add') {
+      search();
+      $('.jt-search',dialog).focus();
+    }
   }
   function edit() {
-    editing = true;
-    for (const p of players.values()) pause(p);
-    dialog.classList.add('jt-edit','dialog');
-    renderQueue(); search();
-    $('.jt-start',dialog).focus();
+    editing=true;
+    dialog.classList.toggle('jt-in-player',!!current() || !!pendingHost);
+    dialog.classList.add('jt-edit');
+    renderQueue();
+    const panel=$('.jt-panel',dialog);
+    if (!panel.open) panel.showModal();
+    tab('queue');
+    if (pendingHost) notice('Rotation voll. Entferne einen Titel, um das laufende Video aufzunehmen.');
+  }
+  function hidePanel() {
+    editing=false;
+    dialog.classList.remove('jt-edit');
+    $('.jt-panel',dialog).close();
+    lastTick=performance.now();
+    focusPlayer(current());
+    if (!rotating && (host || pendingHost)) {
+      // Return the original player to Jellyfin without calling pause/play/stop.
+      if (host) {
+        // Jellyfin owns further progress once the rotation is off.
+        delete host.item.time;
+        players.delete(host.item);
+      }
+      host=pendingHost=null;
+      close();
+      controls(document);
+    }
+  }
+  function dismiss() {
+    if (current() || pendingHost) hidePanel();
+    else exit();
   }
   function close() {
     if (!dialog) return;
-    editing = true; searchId++; clearInterval(tickTimer);
+    editing = rotating = auto = false; searchId++; clearInterval(tickTimer);
     posters?.disconnect();
+    $('.jt-panel',dialog).close();
     for (const item of players.keys()) release(item);
+    host=pendingHost=null;
     save();
     const old = dialog, owner = key;
     dialog = null;
@@ -438,34 +639,55 @@
     close();
     if (location.hash === route) location.replace('#/home');
   }
-  function open() {
+  function open(native=false) {
     const d = dialog = make('dialog');
     d.id = 'jt';
-    d.className = 'dialog';
+    d.className = 'jt-solo'+(native?' jt-native':'');
+    d.dataset.origin=location.hash;
     d.setAttribute('aria-label','JellyTok');
     d.innerHTML = `<div class="jt-stage"></div>
-      <header><h1>JellyTok</h1></header>
-      <main><section><h2>Rotation <small class="jt-count"></small></h2>
-        <div class="jt-list"></div>
+      <dialog class="jt-panel dialog actionSheet actionSheetContent opened" aria-label="JellyTok bearbeiten">
+      <header><h2>JellyTok</h2><button class="jt-power emby-button raised" aria-label="JellyTok ein- oder ausschalten">Aus</button></header>
+      <nav role="tablist">
+        <button role="tab" class="emby-tab-button" data-tab="queue">Rotation</button>
+        <button role="tab" class="emby-tab-button" data-tab="add">Hinzufügen</button>
+        <button role="tab" class="emby-tab-button" data-tab="prefs">Optionen</button>
+      </nav>
+      <main class="actionSheetScroller scrollY">
+      <section data-page="queue"><small class="jt-count"></small>
+        <div class="jt-list paperList"></div>
+        <button class="jt-add emby-button button-flat"><span class="material-icons" aria-hidden="true">add</span>Video hinzufügen</button>
         <div class="jt-settings"><label><input type="checkbox" class="jt-auto"> Autoscroll</label>
         <div class="jt-duration" role="group" aria-label="Dauer pro Video">
           <label><input class="emby-input jt-minutes" type="number" inputmode="numeric" min="0" max="60" aria-label="Minuten pro Video"> Min.</label>
           <label><input class="emby-input jt-seconds" type="number" inputmode="numeric" min="0" max="59" aria-label="Sekunden pro Video"> Sek.</label>
         </div></div>
-        <button class="jt-start emby-button raised button-submit">Rotation starten</button></section>
-        <section><h2>Bibliothek</h2><input class="jt-search emby-input" type="search" placeholder="Filme, Serien und Folgen suchen" aria-label="Bibliothek durchsuchen">
-        <div class="jt-results"></div></section></main>
-      <button class="jt-msg raised emby-button"></button><aside><span class="jt-position"></span></aside>`;
-    $('header',d).prepend(button('arrow_back','Schließen',exit));
-    const clock = button('timer','Autoscroll umschalten',()=>{
-      setAuto(!auto);
-      current()?.frame.focus();
-    });
-    clock.classList.add('jt-clock');
-    const manage = button('playlist_add','Rotation bearbeiten',edit);
-    manage.classList.add('jt-manage');
-    $('aside',d).append(button('keyboard_arrow_up','Vorheriges Video',()=>move(-1)),clock,
-      manage,button('keyboard_arrow_down','Nächstes Video',()=>move(1)),button('close','JellyTok schließen',exit));
+        </section>
+        <section data-page="add" hidden><input class="jt-search emby-input" type="search" placeholder="Filme, Serien und Folgen suchen" aria-label="Bibliothek durchsuchen">
+        <div class="jt-results paperList"></div></section>
+        <section data-page="prefs" hidden>
+          <label><input type="checkbox" data-pref="autoplay"> Beim Wechsel automatisch abspielen</label>
+          <p class="fieldDescription">Aus: Jeder Titel merkt sich während der Rotation, ob er pausiert war.</p>
+          <label><input type="checkbox" data-pref="clock"> Timer in der Playerleiste</label>
+          <label><input type="checkbox" data-pref="power"> Ein-/Ausschalter in der Playerleiste</label>
+        </section></main>
+        <button class="jt-start emby-button raised button-submit">Rotation starten</button></dialog>
+      <button class="jt-msg raised emby-button"></button><aside></aside>`;
+    $('header',d).append(button('close','Fenster schließen',dismiss));
+    for (const input of d.querySelectorAll('input[type=checkbox]')) input.setAttribute('role','switch');
+    $('.jt-power',d).onclick=switchPower;
+    for (const b of d.querySelectorAll('[data-tab]')) b.onclick=()=>tab(b.dataset.tab);
+    $('.jt-add',d).onclick=()=>tab('add');
+    for (const input of d.querySelectorAll('[data-pref]')) {
+      input.checked=!!prefs[input.dataset.pref];
+      input.onchange=()=>{
+        prefs[input.dataset.pref]=input.checked;
+        store(`${key}:options`,JSON.stringify(prefs));
+        if (current()) controls(docOf(current()));
+      };
+    }
+    $('aside',d).append(button('keyboard_arrow_up','Vorheriges Video',()=>move(-1)),
+      button('keyboard_arrow_down','Nächstes Video',()=>move(1)));
     setAuto(false);
     $('.jt-auto',d).onchange = e=>setAuto(e.target.checked);
     seconds = loadDuration(seconds);
@@ -476,7 +698,7 @@
         release(p.item); start(index);
       } else resume(p);
     };
-    $('.jt-start',d).onclick = () => start(index);
+    $('.jt-start',d).onclick = () => rotating ? hidePanel() : start(index);
     let timer;
     $('.jt-search',d).oninput = () => {
       searchId++;
@@ -486,29 +708,48 @@
       if (!term || searches.has(`term:${term}`)) search();
       else timer = setTimeout(()=>{if(dialog===d && editing) search();},100);
     };
+    const panel=$('.jt-panel',d);
+    panel.oncancel=e=>{e.preventDefault();e.stopPropagation();dismiss();};
+    panel.onclick=e=>{
+      if (e.target!==panel) return;
+      const r=panel.getBoundingClientRect();
+      if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) dismiss();
+    };
     d.oncancel = e=>{e.preventDefault(); exit();};
     document.body.append(d);
-    d.showModal();
+    if (native) d.show();
+    else d.showModal();
     lastTick = performance.now();
     tickTimer = setInterval(tick,200);
-    if (queue.length>=2) start(index);
-    else edit();
+    if (!native) {
+      if (queue.length>=2) start(index);
+      else edit();
+    }
   }
   function bindInput(win,slot) {
     let touch;
+    // Jellyfin focuses its pause button when the OSD finishes loading, even
+    // inside a preloaded iframe. Never let it steal keys from the visible one.
+    if (slot) win.addEventListener('focusin',()=>{
+      if (alive(slot) && current() && slot!==current() && !editing) focusPlayer(current());
+    });
     if (slot) win.addEventListener('pointermove',()=>{
       if (active(slot)) {
         slot.showUntil = performance.now()+2300;
         dialog?.classList.remove('jt-hide');
       }
     },true);
-    const enabled = e => dialog && !editing && (!slot || alive(slot)) &&
+    const enabled = e => dialog && !editing && (!slot || active(slot)) &&
       !e.target.closest?.('input,select,textarea,.dialog:not(#jt),[role="menu"],.actionSheet');
     const consume = e=>{e.preventDefault(); e.stopImmediatePropagation();};
     win.addEventListener('keydown',e=>{
+      if (editing && e.key==='Escape') {
+        consume(e); dismiss(); return;
+      }
       if (!enabled(e)) return;
       const k = ({38:'ArrowUp',40:'ArrowDown',37:'ArrowLeft',39:'ArrowRight',13:'Enter'})[e.keyCode] || e.key;
       if (k==='Escape' || k==='GoBack' || e.keyCode===10009) exit();
+      else if (!rotating) return;
       else if (k==='ArrowDown') move(1);
       else if (k==='ArrowUp') move(-1);
       else if (['Enter',' ','MediaPlayPause'].includes(k) && !e.target.closest?.('button')) current()?.pm?.playPause();
@@ -516,13 +757,13 @@
       consume(e);
     },true);
     win.addEventListener('wheel',e=>{
-      if (!enabled(e) || e.ctrlKey) return;
+      if (!rotating || !enabled(e) || e.ctrlKey) return;
       consume(e);
       if (Math.abs(e.deltaY)<(e.deltaMode?1:8) || performance.now()-lastWheel<350) return;
       lastWheel = performance.now(); move(Math.sign(e.deltaY));
     },{passive:false,capture:true});
     win.addEventListener('touchstart',e=>{
-      touch = enabled(e) && e.touches.length===1 && !e.target.closest?.('button,.sliderContainer') ? e.touches[0] : null;
+      touch = rotating && enabled(e) && e.touches.length===1 && !e.target.closest?.('button,.sliderContainer') ? e.touches[0] : null;
     },{capture:true,passive:true});
     win.addEventListener('touchmove',e=>{
       if (touch && Math.abs(e.touches[0].clientY-touch.clientY)>12) consume(e);
@@ -533,7 +774,6 @@
       if (Math.abs(y)>45 && Math.abs(y)>Math.abs(touch.clientX-end.clientX)) { consume(e); move(Math.sign(y)); }
       touch = null;
     },{capture:true,passive:false});
-    if (!slot) return;
     function isBack(target) {
       const button = target.closest?.('button');
       return target.closest?.('.headerBackButton,.btnBack') ||
@@ -541,17 +781,18 @@
     }
     // Keep the frame under the pointer until the toolbar click has completed.
     win.addEventListener('pointerdown',e=>{
-      if (!active(slot) || !e.isPrimary || e.button || !isBack(e.target)) return;
+      const target = slot || host;
+      if (!target || !active(target) || !e.isPrimary || e.button || !isBack(e.target)) return;
       const button = e.target.closest('button') || e.target;
       button.setPointerCapture(e.pointerId);
-      slot.backPressed = true;
-      clearTimeout(slot.backRelease);
+      target.backPressed = true;
+      clearTimeout(target.backRelease);
       button.addEventListener('lostpointercapture',()=>{
-        slot.backRelease = setTimeout(()=>{slot.backPressed=false;},300);
+        target.backRelease = setTimeout(()=>{target.backPressed=false;},300);
       },{once:true});
     },true);
     win.addEventListener('click',e=>{
-      if (active(slot) && isBack(e.target)) {
+      if (slot && active(slot) && isBack(e.target)) {
         consume(e);
         exit();
       }
@@ -566,21 +807,35 @@
   document.addEventListener('focusin',warmLibrary);
   function sync() {
     const a = window.ApiClient, user = a?.getCurrentUserId?.();
-    const next = user ? `jellytok:${a.serverId()}:${user}` : null;
+    const next = user && compatible(a) ? `jellytok:${a.serverId()}:${user}` : null;
     if (key !== next) {
       close();
       searches.clear();
       key = next; api = a;
       let state;
       try { state = JSON.parse(localStorage.getItem(key)); } catch {}
+      prefs={autoplay:true};
+      try { Object.assign(prefs,JSON.parse(localStorage.getItem(`${key}:options`))); } catch {}
       queue = Array.isArray(state?.queue) ? state.queue.filter(q=>/^[a-f0-9-]{32,36}$/i.test(q?.id)).slice(0,max) : [];
       index = queue[state?.index] ? state.index : 0;
       seconds = loadDuration(state?.seconds);
       updateButtons();
     }
-    if (!user || location.hash !== route) close();
-    else if (!dialog) open();
-    if (!user || dialog) return;
+    if (!next) {
+      document.querySelectorAll('[data-jt-menu],[data-jt-id],.jt-manage,.jt-clock,.jt-switch').forEach(el=>el.remove());
+      return;
+    }
+    if (dialog && dialog.dataset.origin!==location.hash) {
+      if (host) players.delete(host.item); // Jellyfin stops its own player on navigation.
+      close();
+    }
+    if (!dialog && location.hash===route) open();
+    if (dialog) return;
+    if (location.hash.startsWith('#/video')) {
+      if (localVideo()) controls(document);
+      else document.querySelectorAll('.jt-manage,.jt-clock,.jt-switch').forEach(el=>el.remove());
+      return;
+    }
     for (const searchLink of document.querySelectorAll('a.MuiIconButton-root[href="#/search"]')) {
       if (searchLink.parentElement.querySelector('.jt-mobile')) continue;
       const link = make('a','video_library','material-icons jt-mobile');
@@ -621,7 +876,9 @@
     if (records.some(r=>r.target !== dialog && !dialog?.contains(r.target) && r.addedNodes.length)) schedule();
   }).observe(document.documentElement,{subtree:true,childList:true});
   window.addEventListener('hashchange',schedule);
-  window.addEventListener('pagehide',close);
+  // Jellyfin also dispatches pagehide for individual views inside the SPA.
+  window.addEventListener('pagehide',e=>{if (e.isTrusted) close();});
+  new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
   window.addEventListener('pageshow',schedule);
   window.addEventListener('storage',schedule);
   document.addEventListener('visibilitychange',()=>{
