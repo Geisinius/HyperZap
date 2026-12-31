@@ -122,20 +122,42 @@
       list.append(row);
     });
   }
+  const searches = new Map();
+  let posters;
+  function lookup(term,series) {
+    const id = series ? `series:${series}` : `term:${term}`;
+    const cached = searches.get(id);
+    if (cached && performance.now()<cached.until) return cached.request;
+    const params = {UserId:api.getCurrentUserId(),Recursive:true,Limit:50,
+      EnableTotalRecordCount:false,EnableUserData:false,ImageTypeLimit:1,EnableImageTypes:'Primary',
+      IncludeItemTypes:series ? 'Episode' : 'Movie,Episode,Video,Series',
+      SortBy:series ? 'SortName' : 'DateCreated',SortOrder:series ? 'Ascending' : 'Descending'};
+    if (series) params.ParentId = series;
+    else if (term) params.SearchTerm = term;
+    const request = api.getJSON(api.getUrl('Items',params));
+    searches.delete(id);
+    searches.set(id,{request,until:performance.now()+30000});
+    if (searches.size>12) searches.delete(searches.keys().next().value);
+    request.catch(()=>{if (searches.get(id)?.request===request) searches.delete(id);});
+    return request;
+  }
   async function search(series) {
     const seq = ++searchId;
     const results = $('.jt-results',dialog);
     const term = $('.jt-search',dialog).value.trim();
     results.textContent = 'Wird geladen …';
     try {
-      const params = {UserId:api.getCurrentUserId(),Recursive:true,Limit:50,
-        IncludeItemTypes:series ? 'Episode' : 'Movie,Episode,Video,Series',
-        SortBy:series ? 'SortName' : 'DateCreated',SortOrder:series ? 'Ascending' : 'Descending'};
-      if (series) params.ParentId = series;
-      else if (term) params.SearchTerm = term;
-      const {Items} = await api.getJSON(api.getUrl('Items',params));
+      const {Items} = await lookup(term,series);
       if (seq !== searchId) return;
       results.replaceChildren();
+      results.scrollTop = 0;
+      posters?.disconnect();
+      posters = new IntersectionObserver(entries=>{
+        for (const {target,isIntersecting} of entries) if (isIntersecting) {
+          target.src = target.dataset.src;
+          posters.unobserve(target);
+        }
+      },{rootMargin:'120px'});
       if (series) {
         const back = make('button','‹  Zurück zur Suche','jt-name');
         back.onclick = () => search();
@@ -148,8 +170,9 @@
         const text = make('button',name,'jt-name');
         if (item.ImageTags?.Primary) {
           const img = make('img');
-          img.alt = ''; img.loading = 'lazy';
-          img.src = api.getScaledImageUrl(item.Id,{type:'Primary',maxWidth:100,tag:item.ImageTags.Primary});
+          img.alt = ''; img.decoding = 'async';
+          img.dataset.src = api.getScaledImageUrl(item.Id,{type:'Primary',maxWidth:100,tag:item.ImageTags.Primary});
+          posters.observe(img);
           row.append(img);
         }
         row.append(text);
@@ -356,7 +379,10 @@
     const failed = p.error || (!p.hasOsd && now-p.created>25000);
     const needPlay = p.blocked || (!p.started && v?.paused && v.readyState>=2);
     const loading = !p.hasOsd || failed || needPlay;
+    // A hidden stage cannot accept focus when the first playing event fires.
+    const reveal = !loading && dialog.classList.contains('jt-loading');
     dialog.classList.toggle('jt-loading',loading);
+    if (reveal && !dialog.querySelector('aside:focus-within')) p.frame.focus();
     dialog.classList.toggle('jt-hide',!loading && (menu ||
       (osd?.classList.contains('videoOsdBottom-hidden') && !(now < p.showUntil))));
     const msg = $('.jt-msg',dialog);
@@ -383,6 +409,7 @@
   function close() {
     if (!dialog) return;
     editing = true; searchId++; clearInterval(tickTimer);
+    posters?.disconnect();
     for (const item of players.keys()) release(item);
     save();
     const old = dialog;
@@ -440,7 +467,9 @@
       searchId++;
       $('.jt-results',d).replaceChildren();
       clearTimeout(timer);
-      timer = setTimeout(()=>{if(dialog===d) search();},230);
+      const term = $('.jt-search',d).value.trim();
+      if (!term || searches.has(`term:${term}`)) search();
+      else timer = setTimeout(()=>{if(dialog===d && editing) search();},100);
     };
     d.oncancel = e=>{e.preventDefault(); exit();};
     document.body.append(d);
@@ -465,8 +494,8 @@
       if (!enabled(e)) return;
       const k = ({38:'ArrowUp',40:'ArrowDown',37:'ArrowLeft',39:'ArrowRight',13:'Enter'})[e.keyCode] || e.key;
       if (k==='Escape' || k==='GoBack' || e.keyCode===10009) exit();
-      else if (k==='ArrowDown' || k==='ArrowRight') move(1);
-      else if (k==='ArrowUp' || k==='ArrowLeft') move(-1);
+      else if (k==='ArrowDown') move(1);
+      else if (k==='ArrowUp') move(-1);
       else if (['Enter',' ','MediaPlayPause'].includes(k) && !e.target.closest?.('button')) current()?.pm?.playPause();
       else return;
       consume(e);
@@ -514,11 +543,18 @@
     },true);
   }
   bindInput(window);
+  function warmLibrary(e) {
+    if (key && !dialog && queue.length<2 && e.target.closest?.('[data-jt-menu]'))
+      lookup('').catch(()=>{});
+  }
+  document.addEventListener('pointerover',warmLibrary);
+  document.addEventListener('focusin',warmLibrary);
   function sync() {
     const a = window.ApiClient, user = a?.getCurrentUserId?.();
     const next = user ? `jellytok:${a.serverId()}:${user}` : null;
     if (key !== next) {
       close();
+      searches.clear();
       key = next; api = a;
       let state;
       try { state = JSON.parse(localStorage.getItem(key)); } catch {}
