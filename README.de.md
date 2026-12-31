@@ -8,7 +8,9 @@ Wie früher beim Durchzappen im Fernsehen – nur bestimmst du selbst, was läuf
 
 Auf der Startseite öffnest du **HyperZap → Hinzufügen**. Suche nach einem Film oder wähle aus einer Serie einzelne Folgen aus. Mit **+** auf einem Poster kannst du auch beim Stöbern Titel sammeln, etwa auf der Posterwand von [MediaSphere](https://github.com/Geisinius/MediaSphere/blob/main/README.de.md).
 
-<p align="center"><img src="docs/preview.png" width="420" alt="HyperZap mit vier Filmen und automatischem Wechsel nach einer Minute"></p>
+| Jellyfin-Standardansicht | Mit Custom CSS |
+|:---:|:---:|
+| [![HyperZap · Jellyfin-Standardansicht](docs/preview.png)](docs/preview.png) | [![HyperZap · Mit Custom CSS](docs/preview-custom.png)](docs/preview-custom.png) |
 
 Unter **Rotation** verschiebst du Titel mit **↑** nach oben. Wähle **Rotation starten** oder klicke direkt auf den Titel, mit dem du anfangen möchtest. Zum Zappen nutze das Mausrad, wische nach oben oder unten oder drücke **↑ / ↓**.
 

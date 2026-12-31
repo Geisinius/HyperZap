@@ -8,7 +8,9 @@ Remember flipping through TV channels? This time you pick what’s on. Choose **
 
 Open **HyperZap → Hinzufügen** (Add) on the home screen. Search for a movie or pick individual episodes from a series. You can also use **+** on posters as you browse, including on the [MediaSphere](https://github.com/Geisinius/MediaSphere) wall.
 
-<p align="center"><img src="docs/preview.png" width="420" alt="Four movies set to switch automatically every minute"></p>
+| Default Jellyfin interface | With custom CSS |
+|:---:|:---:|
+| [![HyperZap · Default Jellyfin interface](docs/preview.png)](docs/preview.png) | [![HyperZap · With custom CSS](docs/preview-custom.png)](docs/preview-custom.png) |
 
 In **Rotation**, move a title up with **↑**. Choose **Rotation starten** (Start rotation) or click the title you want to watch first. Switch channels with the mouse wheel, a vertical swipe or **↑ / ↓**.
 
