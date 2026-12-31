@@ -123,7 +123,7 @@
     else if (rotating && i<0) prepare(queue.at(-1));
     save();
     if (dialog) renderQueue();
-    else notice(`${i < 0 ? 'Hinzugefügt' : 'Entfernt'} · JellyTok ${queue.length}/5`);
+    else notice(`${i < 0 ? 'Hinzugefügt' : 'Entfernt'} · HyperZap ${queue.length}/5`);
     updateButtons();
   }
   function clearQueue() {
@@ -145,13 +145,13 @@
       const on = queue.some(q => q.id === b.dataset.jtId);
       const icon = on ? 'check' : 'add';
       if (b.textContent !== icon) b.firstElementChild.textContent = icon;
-      b.title = on ? 'Aus JellyTok entfernen' : 'Zur JellyTok-Rotation hinzufügen';
+      b.title = on ? 'Aus HyperZap entfernen' : 'Zur HyperZap-Rotation hinzufügen';
       b.setAttribute('aria-label',b.title);
       b.setAttribute('aria-pressed',String(on));
     }
   }
   function addButton(id,name) {
-    const b = button('add','Zur JellyTok-Rotation hinzufügen',() => toggle(id,name));
+    const b = button('add','Zur HyperZap-Rotation hinzufügen',() => toggle(id,name));
     b.dataset.jtId = id;
     return b;
   }
@@ -546,13 +546,13 @@
         anchor.before(b);
         return b;
       }
-      add('video_library','JellyTok','jt-manage',edit);
+      add('video_library','HyperZap','jt-manage',edit);
       const clock=add('timer','Autoscroll umschalten','jt-clock',()=>{
         if (!rotating) return edit();
         setAuto(!auto); focusPlayer(current());
       });
       clock.append(make('small','','jt-position'));
-      add('power_settings_new','JellyTok ein- oder ausschalten','jt-switch',switchPower);
+      add('power_settings_new','HyperZap ein- oder ausschalten','jt-switch',switchPower);
     }
     const clock=$('.jt-clock',bar), power=$('.jt-switch',bar);
     clock.classList.toggle('hide',!prefs.clock);
@@ -662,7 +662,7 @@
     old.close(); old.removeAttribute('id');
     setTimeout(()=>{
       old.remove();
-      if (old.dataset.played) refreshHome(owner).catch(()=>console.warn('JellyTok: Startseite konnte nicht aktualisiert werden.'));
+      if (old.dataset.played) refreshHome(owner).catch(()=>console.warn('HyperZap: Startseite konnte nicht aktualisiert werden.'));
     },550);
     if (old.dataset.fullscreen && document.fullscreenElement === document.documentElement)
       document.exitFullscreen().catch(()=>{});
@@ -676,10 +676,10 @@
     d.id = 'jt';
     d.className = 'jt-solo'+(native?' jt-native':'');
     d.dataset.origin=location.hash;
-    d.setAttribute('aria-label','JellyTok');
+    d.setAttribute('aria-label','HyperZap');
     d.innerHTML = `<div class="jt-stage"></div>
-      <dialog class="jt-panel dialog actionSheet actionSheetContent opened" aria-label="JellyTok bearbeiten">
-      <header><h2>JellyTok</h2><button class="jt-power emby-button raised" aria-label="JellyTok ein- oder ausschalten">Aus</button></header>
+      <dialog class="jt-panel dialog actionSheet actionSheetContent opened" aria-label="HyperZap bearbeiten">
+      <header><h2>HyperZap</h2><button class="jt-power emby-button raised" aria-label="HyperZap ein- oder ausschalten">Aus</button></header>
       <nav role="tablist">
         <button role="tab" class="emby-tab-button" data-tab="queue">Rotation</button>
         <button role="tab" class="emby-tab-button" data-tab="add">Hinzufügen</button>
@@ -887,8 +887,8 @@
       if (searchLink.parentElement.querySelector('.jt-mobile')) continue;
       const link = make('a','video_library','material-icons jt-mobile');
       link.dataset.jtMenu = 'mobile';
-      link.title = 'JellyTok';
-      link.setAttribute('aria-label','JellyTok');
+      link.title = 'HyperZap';
+      link.setAttribute('aria-label','HyperZap');
       link.href = route;
       searchLink.before(link);
     }
@@ -899,7 +899,7 @@
       const link = make('a','',drawer?'navMenuOption lnkMediaFolder':fav.className);
       link.href = route;
       link.dataset.jtMenu = '1';
-      link.innerHTML = '<span class="material-icons" aria-hidden="true">video_library</span> JellyTok';
+      link.innerHTML = '<span class="material-icons" aria-hidden="true">video_library</span> HyperZap';
       if (drawer) parent.append(link);
       else (parent.querySelector('[data-jb-menu]') || fav).after(link);
     }

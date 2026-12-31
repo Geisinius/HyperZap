@@ -1,0 +1,8 @@
+# Preview credits
+
+The preview shows a local test session with public-domain US film posters from Wikimedia Commons. The artwork is separate from the software license. No film files or library are distributed.
+
+- [Safety Last! (1923)](https://commons.wikimedia.org/wiki/File:Safety_last_poster.jpg)
+- [The General (1926)](https://commons.wikimedia.org/wiki/File:The_General_%281926%29_-_Movie_Poster_2.png)
+- [The Kid (1921)](https://commons.wikimedia.org/wiki/File:The_Kid_%281921%29_poster.jpg)
+- [The Phantom of the Opera (1925)](https://commons.wikimedia.org/wiki/File:Phantom_of_the_opera_1925_poster.jpg)
