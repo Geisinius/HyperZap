@@ -26,9 +26,37 @@
   let seconds = 60, auto = false, elapsed = 0, tickTimer, lastTick, lastWheel = -Infinity;
   const players = new Map();
   const current = () => players.get(queue[index]);
+  function store(name,value) {
+    try { localStorage.setItem(name,value); }
+    catch { notice('Browserspeicher nicht verfügbar – Änderungen gelten nur bis zum Neuladen.'); }
+  }
   const save = () => {
-    if (key) localStorage.setItem(key, JSON.stringify({queue,index,seconds}));
+    if (key) store(key,JSON.stringify({queue,index,seconds}));
   };
+  function loadDuration(fallback) {
+    // Keep an older open tab from overwriting a newly chosen duration on close.
+    let value;
+    try { value = localStorage.getItem(`${key}:interval`); } catch {}
+    return Math.max(1,Math.min(3600,Math.round(Number(value ?? fallback) || 60)));
+  }
+  function durationInputs(d) {
+    const minutes = $('.jt-minutes',d), rest = $('.jt-seconds',d);
+    const display = () => {
+      minutes.value = Math.floor(seconds/60);
+      rest.value = seconds%60;
+    };
+    const update = () => {
+      const whole = el => Math.max(0,Math.trunc(el.valueAsNumber || 0));
+      seconds = Math.max(1,Math.min(3600,whole(minutes)*60 + whole(rest)));
+      elapsed = 0;
+      store(`${key}:interval`,String(seconds));
+    };
+    minutes.oninput = rest.oninput = update;
+    $('.jt-duration',d).addEventListener('focusout',e=>{
+      if (!e.currentTarget.contains(e.relatedTarget)) display();
+    });
+    display();
+  }
   function notice(msg) {
     let toast = $('.jt-toast');
     if (!toast) {
@@ -308,7 +336,7 @@
     const v = doc?.querySelector('video');
     if (v) p.video = v;
     const osd = doc?.querySelector('#videoOsdPage .videoOsdBottom-maincontrols');
-    if (p.endedAt && now-p.endedAt>1800 && !p.pm?.getNextItem() && (!v || v.ended)) {
+    if (p.endedAt && !p.backPressed && now-p.endedAt>1800 && !p.pm?.getNextItem() && (!v || v.ended)) {
       p.endedAt = 0;
       release(p.item);
       if (auto) move(1);
@@ -336,11 +364,13 @@
     if (msg.textContent !== text) msg.textContent = text;
     msg.disabled = !(failed || needPlay);
     const nextPrompt = doc?.querySelector('.upNextContainer:not(.hide)')?.offsetWidth;
-    if (auto && active(p) && !loading && !menu && !nextPrompt && v && !v.paused && !v.seeking && v.readyState>=3) {
+    if (auto && active(p) && !p.backPressed && !loading && !menu && !nextPrompt && v && !v.paused && !v.seeking && v.readyState>=3) {
       elapsed += delta;
       if (elapsed>=seconds*1000) return move(1);
     }
-    const title = `${index+1}/${queue.length}`+(auto ? ` · ${Math.ceil(seconds-elapsed/1000)} s` : '');
+    const left = Math.ceil(seconds-elapsed/1000);
+    const countdown = left < 60 ? `${left} s` : `${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
+    const title = `${index+1}/${queue.length}`+(auto ? ` · ${countdown}` : '');
     if ($('.jt-position',dialog).textContent !== title) $('.jt-position',dialog).textContent = title;
   }
   function edit() {
@@ -376,7 +406,10 @@
       <main><section><h2>Rotation <small class="jt-count"></small></h2>
         <div class="jt-list"></div>
         <div class="jt-settings"><label><input type="checkbox" class="jt-auto"> Autoscroll</label>
-        <label>Alle <input class="emby-input jt-seconds" type="number" min="1" max="3600" step="1" aria-label="Sekunden pro Video"> Sekunden</label></div>
+        <div class="jt-duration" role="group" aria-label="Dauer pro Video">
+          <label><input class="emby-input jt-minutes" type="number" inputmode="numeric" min="0" max="60" aria-label="Minuten pro Video"> Min.</label>
+          <label><input class="emby-input jt-seconds" type="number" inputmode="numeric" min="0" max="59" aria-label="Sekunden pro Video"> Sek.</label>
+        </div></div>
         <button class="jt-start emby-button raised button-submit">Rotation starten</button></section>
         <section><h2>Bibliothek</h2><input class="jt-search emby-input" type="search" placeholder="Filme, Serien und Folgen suchen" aria-label="Bibliothek durchsuchen">
         <div class="jt-results"></div></section></main>
@@ -393,12 +426,8 @@
       manage,button('keyboard_arrow_down','Nächstes Video',()=>move(1)),button('close','JellyTok schließen',exit));
     setAuto(false);
     $('.jt-auto',d).onchange = e=>setAuto(e.target.checked);
-    $('.jt-seconds',d).value = seconds;
-    $('.jt-seconds',d).onchange = e=>{
-      seconds = Math.min(3600,Math.max(1,Math.round(Number(e.target.value)||60)));
-      e.target.value = seconds;
-      elapsed = 0; save();
-    };
+    seconds = loadDuration(seconds);
+    durationInputs(d);
     $('.jt-msg',d).onclick = ()=>{
       const p = current();
       if (p.error || performance.now()-p.created>25000 && !p.hasOsd) {
@@ -460,12 +489,25 @@
       if (Math.abs(y)>45 && Math.abs(y)>Math.abs(touch.clientX-end.clientX)) { consume(e); move(Math.sign(y)); }
       touch = null;
     },{capture:true,passive:false});
-    if (slot) win.addEventListener('click',e=>{
-      if (!active(slot)) return;
-      // Match the whole toolbar button independently of Jellyfin's UI language.
-      const back = e.target.closest('button');
-      if (e.target.closest('.headerBackButton,.btnBack') ||
-          (back?.closest('.MuiToolbar-root') && back.querySelector('[data-testid="ArrowBackIcon"]'))) {
+    if (!slot) return;
+    function isBack(target) {
+      const button = target.closest?.('button');
+      return target.closest?.('.headerBackButton,.btnBack') ||
+        (button?.closest('.MuiToolbar-root') && button.querySelector('[data-testid="ArrowBackIcon"]'));
+    }
+    // Keep the frame under the pointer until the toolbar click has completed.
+    win.addEventListener('pointerdown',e=>{
+      if (!active(slot) || !e.isPrimary || e.button || !isBack(e.target)) return;
+      const button = e.target.closest('button') || e.target;
+      button.setPointerCapture(e.pointerId);
+      slot.backPressed = true;
+      clearTimeout(slot.backRelease);
+      button.addEventListener('lostpointercapture',()=>{
+        slot.backRelease = setTimeout(()=>{slot.backPressed=false;},300);
+      },{once:true});
+    },true);
+    win.addEventListener('click',e=>{
+      if (active(slot) && isBack(e.target)) {
         consume(e);
         exit();
       }
@@ -482,7 +524,7 @@
       try { state = JSON.parse(localStorage.getItem(key)); } catch {}
       queue = Array.isArray(state?.queue) ? state.queue.filter(q=>/^[a-f0-9-]{32,36}$/i.test(q?.id)).slice(0,max) : [];
       index = queue[state?.index] ? state.index : 0;
-      seconds = Math.min(3600,Math.max(1,Number(state?.seconds)||60));
+      seconds = loadDuration(state?.seconds);
       updateButtons();
     }
     if (!user || location.hash !== route) close();
