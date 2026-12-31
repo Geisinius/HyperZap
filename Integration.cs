@@ -34,7 +34,7 @@ public sealed class Integration(ILogger<Integration> logger) : IHostedService
             var register = _interface?.GetMethod("RegisterTransformation");
             if (register == null)
             {
-                logger.LogError("JellyTok: File Transformation 3.x fehlt. Webintegration wurde nicht aktiviert.");
+                logger.LogError("HyperZap: File Transformation 3.x fehlt. Webintegration wurde nicht aktiviert.");
                 return Task.CompletedTask;
             }
 
@@ -50,11 +50,11 @@ public sealed class Integration(ILogger<Integration> logger) : IHostedService
             var payloadType = register.GetParameters()[0].ParameterType;
             var payload = payloadType.GetMethod("Parse", [typeof(string)])!.Invoke(null, [json]);
             register.Invoke(null, [payload]);
-            logger.LogInformation("JellyTok: Webintegration registriert (Version {Version}).", AssetController.Version);
+            logger.LogInformation("HyperZap: Webintegration registriert (Version {Version}).", AssetController.Version);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "JellyTok: File-Transformation-Registrierung fehlgeschlagen.");
+            logger.LogError(ex, "HyperZap: File-Transformation-Registrierung fehlgeschlagen.");
         }
         return Task.CompletedTask;
     }
@@ -62,7 +62,7 @@ public sealed class Integration(ILogger<Integration> logger) : IHostedService
     public Task StopAsync(CancellationToken cancellationToken)
     {
         try { _interface?.GetMethod("RemoveTransformation")?.Invoke(null, [Plugin.PluginId]); }
-        catch (Exception ex) { logger.LogDebug(ex, "JellyTok: Transformation beim Beenden nicht entfernt."); }
+        catch (Exception ex) { logger.LogDebug(ex, "HyperZap: Transformation beim Beenden nicht entfernt."); }
         return Task.CompletedTask;
     }
 

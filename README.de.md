@@ -8,11 +8,13 @@ Wie früher beim Durchzappen im Fernsehen – nur bestimmst du selbst, was läuf
 
 Auf der Startseite öffnest du **HyperZap → Hinzufügen**. Suche nach einem Film oder wähle aus einer Serie einzelne Folgen aus. Mit **+** auf einem Poster kannst du auch beim Stöbern Titel sammeln, etwa auf der Posterwand von [MediaSphere](https://github.com/Geisinius/MediaSphere/blob/main/README.de.md).
 
-| Jellyfin-Standardansicht | Mit Custom CSS |
+| Jellyfin-Standardansicht (0.5.0) | Mit Custom CSS (0.5.0) |
 |:---:|:---:|
 | [![HyperZap · Jellyfin-Standardansicht](docs/preview.png)](docs/preview.png) | [![HyperZap · Mit Custom CSS](docs/preview-custom.png)](docs/preview-custom.png) |
 
 Unter **Rotation** verschiebst du Titel mit **↑** nach oben. Wähle **Rotation starten** oder klicke direkt auf den Titel, mit dem du anfangen möchtest. Zum Zappen nutze das Mausrad, wische nach oben oder unten oder drücke **↑ / ↓**.
+
+**Aussetzen:** Mit dem Pausensymbol überspringst du einen Titel, bis du ihn mit ▶ wieder aufnimmst. Er belegt weiterhin einen Platz. Beim erneuten Öffnen übernimmt HyperZap den aktuellen Jellyfin-Fortschritt. Das Menü öffnet sich direkt über deiner Bibliothek.
 
 ## Direkt im Player
 
@@ -24,6 +26,8 @@ Neben den Untertiteln findest du das **Videosymbol**. Damit übernimmst du das l
 - **Ein-/Ausschalter:** Beendet die Rotation und lässt den aktuellen Titel weiterlaufen. Deine Auswahl bleibt für später gespeichert.
 
 Soll ein von Hand pausierter Titel beim Zurückzappen pausiert bleiben? Deaktiviere **Optionen → Beim Wechsel automatisch abspielen**.
+
+Der aktuelle Titel bleibt in der Liste. Zum Aussetzen oder Entfernen zuerst wechseln. Bei fünf belegten Plätzen gibst du einen frei, damit das laufende Video nachrückt. **Andere entfernen** lässt es allein weiterlaufen. Der Timer erscheint nur während einer Rotation. Browser-Zurück beendet die Wiedergabe einschließlich Timer.
 
 ## Installation
 

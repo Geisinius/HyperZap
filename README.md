@@ -8,11 +8,13 @@ Remember flipping through TV channels? This time you pick what’s on. Choose **
 
 Open **HyperZap → Hinzufügen** (Add) on the home screen. Search for a movie or pick individual episodes from a series. You can also use **+** on posters as you browse, including on the [MediaSphere](https://github.com/Geisinius/MediaSphere) wall.
 
-| Default Jellyfin interface | With custom CSS |
+| Default Jellyfin interface (0.5.0) | With custom CSS (0.5.0) |
 |:---:|:---:|
 | [![HyperZap · Default Jellyfin interface](docs/preview.png)](docs/preview.png) | [![HyperZap · With custom CSS](docs/preview-custom.png)](docs/preview-custom.png) |
 
 In **Rotation**, move a title up with **↑**. Choose **Rotation starten** (Start rotation) or click the title you want to watch first. Switch channels with the mouse wheel, a vertical swipe or **↑ / ↓**.
+
+**Skip a title:** Use the pause icon to skip a title until you add it back with ▶. It still occupies a slot. Reopening HyperZap picks up your current Jellyfin progress. The menu opens over your library.
 
 ## From the player
 
@@ -24,6 +26,8 @@ Look for the **video library icon** next to subtitles. It adds the current video
 - **Power:** Turn off the rotation and keep watching the current title. Your selection stays saved for next time.
 
 Want a video you paused manually to stay paused when you switch back? Turn off **Beim Wechsel automatisch abspielen** (Play automatically when switching) in **Optionen**.
+
+Switch away before skipping or removing the current title. If all five slots are taken, free one to bring in the video you are watching. **Andere entfernen** (Remove others) keeps it playing on its own. The timer only appears during rotation. Browser Back ends playback and stops the timer.
 
 ## Installation
 

@@ -19,6 +19,8 @@ body:has(#jt[open]) {overflow:hidden}
 #jt.jt-hide aside:not(:focus-within) {opacity:0; pointer-events:none}
 #jt .jt-msg {position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:1; pointer-events:auto}
 #jt.jt-loading .jt-stage {visibility:hidden}
+#jt .jt-leave {display:none}
+#jt.jt-loading:not(.jt-edit) .jt-leave {display:flex; position:absolute; top:1em; right:1em; z-index:3; pointer-events:auto; background:#333; color:white; border-radius:50%}
 #jt .jt-panel[open] {position:fixed; inset:0; margin:auto!important; width:min(32em,94vw); height:fit-content; max-width:94vw; max-height:90dvh; display:flex; flex-direction:column; box-sizing:border-box; border:0; padding:1em!important; pointer-events:auto; font:inherit; color:inherit; overflow:hidden}
 #jt .jt-panel::backdrop {background:rgba(0,0,0,.32); pointer-events:auto}
 #jt.jt-in-player .jt-panel[open] {inset:auto 3vw min(6em,10dvh) auto; margin:0!important; max-height:86dvh; transform-origin:bottom right}
@@ -78,9 +80,18 @@ body:has(#jt[open]) {overflow:hidden}
 @media(prefers-reduced-motion:no-preference) {
   #jt input[role=switch]::before {transition:transform .15s}
 }
-.jt-position {font-size:.55em; font-variant-numeric:tabular-nums; white-space:nowrap}
+#jt .jt-list .jt-row {gap:.22em}
+#jt .jt-list .jt-row .paper-icon-button-light {flex:none; width:2.25em; height:2.25em; padding:0; margin:0}
+#jt .jt-number {flex:none; width:1.2em; text-align:center; font-weight:700}
+#jt .jt-row[aria-current=true] .jt-number {text-decoration:underline}
+#jt .jt-state {display:block; font-weight:700}
+#jt .jt-suspended img {opacity:.55}
+#jt .jt-suspended [aria-pressed=true] {color:var(--jf-palette-primary-main,var(--mui-palette-primary-main,#00a4dc))}
+#jt .jt-duration input {font-size:1.12em}
+.jt-clock .jt-position {font-size:clamp(16px,1.15rem,22px); font-weight:600; margin-inline-start:.32em; font-variant-numeric:tabular-nums; white-space:nowrap}
 @media(max-width:600px) {
   #jt .jt-panel[open] {padding:.7em!important; font-size:.9em}
   #jt .jt-row {gap:.2em}
-  .jt-position {display:none}
+  .jt-clock .jt-position {position:absolute; bottom:100%; right:0; background:#000b; padding:.2em .45em; border-radius:.4em; font-size:16px}
+  .jt-clock {position:relative; overflow:visible}
 }
