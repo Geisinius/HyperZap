@@ -462,7 +462,13 @@
     },{capture:true,passive:false});
     if (slot) win.addEventListener('click',e=>{
       if (!active(slot)) return;
-      if (e.target.closest('.headerBackButton,.btnBack')) { consume(e); edit(); }
+      // Match the whole toolbar button independently of Jellyfin's UI language.
+      const back = e.target.closest('button');
+      if (e.target.closest('.headerBackButton,.btnBack') ||
+          (back?.closest('.MuiToolbar-root') && back.querySelector('[data-testid="ArrowBackIcon"]'))) {
+        consume(e);
+        exit();
+      }
     },true);
   }
   bindInput(window);
