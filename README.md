@@ -8,7 +8,7 @@ Remember flipping through TV channels? This time you pick what’s on. Choose **
 
 Open **HyperZap → Add** for suggestions from **Continue Watching**, **Next Up** and **Recently Added**. You can also search for movies, shows and episodes. Enable **Options → Show plus button on media cards** to add titles from movie and episode artwork, including season lists and the [MediaSphere](https://github.com/Geisinius/MediaSphere) wall. This is off by default.
 
-| Default Jellyfin interface (0.5.0) | With custom CSS (0.5.0) |
+| Default Jellyfin interface (0.7.0) | With custom CSS (0.7.0) |
 |:---:|:---:|
 | [![HyperZap · Default Jellyfin interface](docs/preview.png)](docs/preview.png) | [![HyperZap · With custom CSS](docs/preview-custom.png)](docs/preview-custom.png) |
 

@@ -8,9 +8,9 @@ Wie früher beim Durchzappen im Fernsehen – nur bestimmst du selbst, was läuf
 
 Unter **HyperZap → Hinzufügen** findest du Vorschläge aus **Weiterschauen**, **Als Nächstes** und **Zuletzt hinzugefügt**. Oder suche direkt nach Filmen, Serien und Folgen. **Optionen → Plus auf Medienkarten anzeigen** aktiviert das Plus oben rechts auf Film- und Folgenbildern, auch in Staffellisten und auf der [MediaSphere](https://github.com/Geisinius/MediaSphere/blob/main/README.de.md)-Wand. Es ist anfangs ausgeschaltet.
 
-| Jellyfin-Standardansicht (0.5.0) | Mit Custom CSS (0.5.0) |
+| Jellyfin-Standardansicht (0.7.0) | Mit Custom CSS (0.7.0) |
 |:---:|:---:|
-| [![HyperZap · Jellyfin-Standardansicht](docs/preview.png)](docs/preview.png) | [![HyperZap · Mit Custom CSS](docs/preview-custom.png)](docs/preview-custom.png) |
+| [![HyperZap · Jellyfin-Standardansicht](docs/preview-de.png)](docs/preview-de.png) | [![HyperZap · Mit Custom CSS](docs/preview-de-custom.png)](docs/preview-de-custom.png) |
 
 Unter **Rotation** verschiebst du Titel mit **↑** nach oben. Wähle oben rechts **▶ Start** in Mintgrün oder klicke direkt auf den Titel, mit dem du anfangen möchtest. Zum Zappen nutze das Mausrad, wische nach oben oder unten oder drücke **↑ / ↓**.
 
