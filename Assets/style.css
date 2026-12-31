@@ -82,8 +82,6 @@ body:has(#jt[open]) {overflow:hidden}
 }
 #jt .jt-list .jt-row {gap:.22em}
 #jt .jt-list .jt-row .paper-icon-button-light {flex:none; width:2.25em; height:2.25em; padding:0; margin:0}
-#jt .jt-number {flex:none; width:1.2em; text-align:center; font-weight:700}
-#jt .jt-row[aria-current=true] .jt-number {text-decoration:underline}
 #jt .jt-state {display:block; font-weight:700}
 #jt .jt-suspended img {opacity:.55}
 #jt .jt-suspended [aria-pressed=true] {color:var(--jf-palette-primary-main,var(--mui-palette-primary-main,#00a4dc))}

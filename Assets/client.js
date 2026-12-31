@@ -249,7 +249,7 @@
       img.alt = ''; img.loading = 'lazy';
       img.onerror=()=>img.remove();
       img.src = api.getScaledImageUrl(q.id,{type:'Primary',maxWidth:96});
-      row.append(make('span',String(i+1),'jt-number'),img,name);
+      row.append(img,name);
       const up=button('arrow_upward','Nach oben',() => {
         const from=queue.indexOf(q);
         if (from<=0) return;
